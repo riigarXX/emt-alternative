@@ -149,7 +149,13 @@ main { padding: 4px 14px calc(120px + var(--safe-b)); }
 .tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 22px; font-weight: 750; font-size: 15px; color: var(--muted); transition: background .25s, color .25s, flex .25s; }
 .tabs button.on { background: linear-gradient(160deg, var(--blue-2), var(--blue)); color: #fff; box-shadow: 0 8px 18px rgba(58,47,255,.4); }
 .tabs button:active { transform: scale(.97); }
-.tabs b { background: #fff; color: var(--blue); border-radius: 10px; font-size: 12px; font-weight: 800; padding: 1px 7px; }
+.tabs button { position: relative; min-width: 0; gap: 6px; }
+.tabs b { position: absolute; top: 3px; right: 5px; min-width: 18px; background: var(--blue); color: #fff; border-radius: 9px; font-size: 11px; line-height: 18px; font-weight: 800; padding: 0 5px; }
+.tabs button.on b { background: #fff; color: var(--blue); }
+@media (max-width: 359px) {
+  .tabs button { flex-direction: column; gap: 2px; font-size: 12px; }
+  .tabs b { right: calc(50% - 26px); }
+}
 
 /* toast */
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(90px + var(--safe-b)); z-index: 12; display: flex; align-items: center; gap: 16px; background: #15123a; color: #fff; padding: 12px 14px 12px 18px; border-radius: 18px; font-size: 14.5px; font-weight: 600; box-shadow: 0 14px 34px rgba(0,0,0,.45); animation: toast .3s cubic-bezier(.2,.8,.2,1); white-space: nowrap; }
@@ -189,6 +195,102 @@ main { padding: 4px 14px calc(120px + var(--safe-b)); }
 .route li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .route em { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--blue); }
 .busmark { display: inline-flex; align-items: center; gap: 6px; background: var(--ok); color: #fff; font-size: 12.5px; font-weight: 800; padding: 7px 12px; border-radius: 14px; box-shadow: 0 6px 14px rgba(22,167,101,.4); animation: blink 1.5s infinite; flex: none; }
+
+.sheet-eta.is-stale { background: var(--surface-2); }
+.sheet-eta.is-stale .eta { filter: grayscale(1); }
+.sheet-eta.is-stale .eta.now b { animation: none; }
+.sheet-body > .stale-note { margin: 0 0 14px; }
+
+/* ---------- cercanas ---------- */
+.nearby-hero {
+  --hero-h: calc(76px + var(--safe-t));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; align-items: center; column-gap: 10px;
+  height: var(--hero-h); padding: calc(12px + var(--safe-t)) 16px 12px;
+}
+.nearby-hero .eyebrow { font-size: 11px; margin-bottom: 2px; }
+.nearby-hero h1 { grid-column: 1; font-size: 24px; letter-spacing: -.6px; white-space: nowrap; }
+.segmented { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; padding: 4px; border-radius: 18px; background: rgba(255,255,255,.14); }
+.segmented button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 14px; font-size: 14px; font-weight: 750; color: #fff; transition: background .2s, color .2s; }
+.segmented button.on { background: #fff; color: var(--blue); box-shadow: 0 6px 14px rgba(2,0,50,.35); }
+.segmented button:focus-visible, .near-bar button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 359px) {
+  .nearby-hero { padding-left: 12px; padding-right: 12px; }
+  .nearby-hero h1 { font-size: 21px; }
+  .segmented button { padding: 0 9px; gap: 5px; }
+}
+
+.result-meta { display: flex; align-items: center; gap: 8px; }
+.distance { font-size: 13px; font-weight: 750; color: #5f5b85; }
+
+.near-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 10px; padding-left: 4px; color: rgba(255,255,255,.8); font-size: 13.5px; font-weight: 650; }
+.near-bar button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: auto; padding: 0 14px; border-radius: 15px; background: rgba(255,255,255,.14); color: #fff; font-weight: 750; }
+.near-bar button:active { background: rgba(255,255,255,.28); }
+.near-bar button:disabled { opacity: .6; cursor: default; }
+.empty.small h2 { margin-top: 18px; font-size: 21px; }
+.empty.small .primary { padding-left: 20px; padding-right: 20px; white-space: nowrap; }
+
+.retry { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 10px; padding: 0 20px; border-radius: 14px; background: var(--blue); color: #fff; font-weight: 800; font-size: 14.5px; }
+.retry:active { transform: scale(.97); }
+.retry:focus-visible, .geo-note summary:focus-visible, .peek button:focus-visible, .map-locate:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.err .retry { background: #c92a2a; }
+
+.geo-note { background: var(--surface); border-left: 5px solid var(--warn); border-radius: 20px; padding: 14px 16px; margin-bottom: 12px; font-size: 14px; line-height: 1.45; box-shadow: 0 10px 24px rgba(5,2,70,.25); }
+.geo-note strong { display: block; font-size: 16px; font-weight: 800; }
+.geo-note p { margin-top: 6px; color: #4a4670; }
+.geo-note summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--blue); font-weight: 750; cursor: pointer; list-style: none; border-radius: 10px; }
+.geo-note summary::-webkit-details-marker { display: none; }
+.geo-note summary::after { content: ''; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.geo-note details[open] summary::after { transform: rotate(225deg); }
+.geo-note details p { margin: 0 0 8px; }
+.geo-note.compact { margin: 0; padding: 12px 14px; }
+.geo-note.compact strong { font-size: 15px; }
+.geo-note.compact .retry { margin-top: 6px; }
+
+/* ---------- mapa ---------- */
+.map-main { padding: 0 10px; }
+.map-wrap {
+  /* pantalla menos cabecera (76px) y hueco de la barra de pestañas (14 + 64 + 10) */
+  --map-h: max(260px, calc(100dvh - 164px - var(--safe-t) - var(--safe-b)));
+  --peek-h: 182px;
+  position: relative; height: var(--map-h);
+}
+.map-wrap .map-canvas { border-radius: var(--r); background: #e8e6f0; box-shadow: 0 14px 34px rgba(5,2,70,.35); font-family: inherit; }
+.map-wrap .map-canvas:focus { outline: none; }
+.map-wrap .map-canvas:focus-visible:not([data-pointer]) { outline: 3px solid #fff; outline-offset: 2px; }
+.map-wrap .leaflet-top.leaflet-right .leaflet-control-attribution { margin: 7px 10px 0 0; padding: 1px 8px; border-radius: 8px; background: rgba(255,255,255,.88); color: var(--ink); font-size: 10.5px; }
+.map-wrap .leaflet-control-attribution a { color: var(--blue); }
+.skeleton.tall.map-loading { height: var(--map-h); border-radius: var(--r); }
+.err.map-failed { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--map-h); margin: 0; border-radius: var(--r); text-align: center; font-weight: 600; }
+.map-failed ~ .map-locate, .map-failed ~ .map-notices { display: none; }
+
+.map-notices { position: absolute; z-index: 2; top: 34px; left: 10px; right: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; max-height: calc(100% - 110px); pointer-events: none; }
+.map-notices > * { pointer-events: auto; }
+.map-notices > .err, .map-notices > .geo-note { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; box-shadow: 0 12px 28px rgba(5,2,70,.3); }
+.map-note { flex: none; display: flex; align-items: center; gap: 9px; max-width: 100%; padding: 9px 14px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 650; line-height: 1.35; box-shadow: 0 10px 22px rgba(5,2,70,.35); }
+.map-note::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; }
+.has-peek .map-notices { max-height: calc(100% - var(--peek-h) - 54px); }
+
+.map-hint { position: absolute; z-index: 1; left: 12px; right: 76px; bottom: 18px; width: fit-content; margin: 0 auto; padding: 10px 14px; border-radius: 16px; background: rgba(21,18,58,.9); color: #fff; font-size: 13px; font-weight: 650; line-height: 1.3; text-align: center; pointer-events: none; box-shadow: 0 10px 22px rgba(5,2,70,.3); }
+.has-peek .map-hint { display: none; }
+
+.map-locate { position: absolute; z-index: 3; right: 12px; bottom: 12px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 18px; background: #fff; color: var(--blue); box-shadow: 0 10px 24px rgba(5,2,70,.35); transition: transform .15s, bottom .25s; }
+.map-locate:active { transform: scale(.92); }
+.map-locate.busy svg { animation: blink 1s infinite; }
+.has-peek .map-locate { bottom: calc(var(--peek-h) + 18px); }
+
+.peek { position: absolute; z-index: 4; left: 8px; right: 8px; bottom: 8px; height: var(--peek-h); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 22px; background: var(--surface); box-shadow: 0 14px 34px rgba(5,2,70,.4); animation: rise .3s cubic-bezier(.2,.8,.2,1); }
+.peek-head { display: flex; align-items: flex-start; gap: 4px; height: 100px; }
+.peek-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; height: 100%; padding-left: 4px; }
+.peek-info strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 16px; font-weight: 750; line-height: 1.25; }
+/* los chips ocupan también el hueco bajo los botones (2 x 44px + gaps) y se deslizan si no caben */
+.peek-info .chips { flex: none; flex-wrap: nowrap; align-self: stretch; margin-right: -96px; overflow-x: auto; scrollbar-width: none; }
+.peek-info .chips > * { flex: none; }
+.peek .star { width: 44px; height: 44px; border-radius: 14px; }
+.peek .icon-btn.light { width: 44px; height: 44px; }
+.primary.peek-cta { flex: none; justify-content: center; width: 100%; height: 48px; padding: 0 16px; border-radius: 16px; background: linear-gradient(160deg, var(--blue-2), var(--blue)); color: #fff; box-shadow: 0 8px 18px rgba(58,47,255,.35); }
+
+/* en el mapa el aviso sale arriba para no tapar la tarjeta ni el botón de ubicación */
+.map-main ~ .toast { top: calc(112px + var(--safe-t)); bottom: auto; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (min-width: 560px) { .app { border-left: 1px solid rgba(255,255,255,.06); border-right: 1px solid rgba(255,255,255,.06); } }

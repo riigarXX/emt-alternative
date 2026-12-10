@@ -7,7 +7,7 @@ const BASE = 'https://openapi.emtmadrid.es'
 const ROUTES = [
   { kind: 'stopList', method: 'GET', re: /^\/v1\/transport\/busemtmad\/stops\/list\/?$/ },
   { kind: 'arrivals', method: 'POST', re: /^\/v2\/transport\/busemtmad\/stops\/\d+\/arrives\/?$/ },
-  { kind: 'lineStops', method: 'GET', re: /^\/v1\/transport\/busemtmad\/lines\/[A-Za-z0-9]+\/stops\/[12]\/?$/ },
+  { kind: 'lineStops', method: 'GET', re: /^\/v1\/transport\/busemtmad\/lines\/([A-Za-z0-9]+)\/stops\/([12])\/?$/ },
 ]
 const OK_CODES = ['00', '01']
 const BAD_TOKEN_CODE = '80'
@@ -27,15 +27,34 @@ async function getToken(env, force) {
   return token.value
 }
 
+let lineInfo = null // { data, exp } (cambia muy poco: se guarda un día por instancia)
+
+// Todas las líneas con su código interno (`line`) y su etiqueta pública (`label`).
+async function getLineInfo(request) {
+  if (lineInfo && lineInfo.exp > Date.now()) return lineInfo.data
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  const { r, json } = await request(`/v1/transport/busemtmad/lines/info/${today}/`, 'GET')
+  if (!r.ok || !OK_CODES.includes(json.code) || !json.data?.length) throw new Error('La EMT no devolvió la información de las líneas')
+  lineInfo = { data: json.data, exp: Date.now() + 864e5 }
+  return lineInfo.data
+}
+
+const byLabel = new Intl.Collator('es', { numeric: true }).compare
+
 // El listado completo de paradas pesa varios MB; lo reducimos a lo que usa la app.
-function slimStops(j) {
+// Sus líneas vienen como `código/sentido` ("068/1") y el código interno no siempre es la etiqueta
+// pública (068 es la C1, 501 la N1, 361 la 001): la correspondencia la da `lines/info`.
+function slimStops(j, lines) {
+  const labels = new Map(lines.map((l) => [l.line, l.label]))
+  const publicLines = (raw) =>
+    [...new Set(raw.map((l) => labels.get(l.split('/')[0])).filter(Boolean))].sort(byLabel)
   return {
     code: j.code,
     data: (j.data || []).map((s) => ({
       node: s.node ?? s.stopId ?? s.stop,
       name: s.name,
       geometry: { coordinates: s.geometry?.coordinates },
-      dataLine: (s.dataLine || s.lines || []).map((l) => ({ label: typeof l === 'string' ? l : l.label || l.line })),
+      dataLine: publicLines(s.lines || []).map((label) => ({ label })),
     })),
   }
 }
@@ -58,19 +77,30 @@ export async function emtProxy(method, path, body, env) {
   const upstreamMethod = isStopList ? 'POST' : method
   const upstreamBody = isStopList ? [] : (body ?? {})
   try {
-    const call = async (force) =>
-      fetch(`${BASE}${path}`, {
-        method: upstreamMethod,
-        headers: { accessToken: await getToken(env, force), ...(upstreamMethod === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
-        body: upstreamMethod === 'POST' ? JSON.stringify(upstreamBody) : undefined,
-      })
-    const send = async (force) => {
-      const r = await call(force)
-      return { r, json: await r.json().catch(() => null) }
+    // llama a la EMT y, si el token ya no vale, lo renueva y reintenta una vez
+    const request = async (url, verb, payload) => {
+      const send = async (force) => {
+        const r = await fetch(`${BASE}${url}`, {
+          method: verb,
+          headers: { accessToken: await getToken(env, force), ...(verb === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+          body: verb === 'POST' ? JSON.stringify(payload) : undefined,
+        })
+        return { r, json: await r.json().catch(() => null) }
+      }
+      let res = await send(false)
+      if (res.r.status === 401 || res.r.status === 403 || res.json?.code === BAD_TOKEN_CODE) res = await send(true)
+      if (!res.json) throw new Error(`La EMT devolvió una respuesta no JSON (HTTP ${res.r.status})`)
+      return res
     }
-    let { r, json } = await send(false)
-    if (r.status === 401 || r.status === 403 || json?.code === BAD_TOKEN_CODE) ({ r, json } = await send(true))
-    if (!json) throw new Error(`La EMT devolvió una respuesta no JSON (HTTP ${r.status})`)
+    let upstreamPath = path
+    if (route.kind === 'lineStops') {
+      // La app pide el recorrido por la etiqueta pública y la EMT lo espera por código. La etiqueta
+      // manda: "001" es la línea 361, no el código 001 (que es la línea 1).
+      const [, label, direction] = path.match(route.re)
+      const code = (await getLineInfo(request)).find((l) => l.label === label)?.line ?? label
+      upstreamPath = `/v1/transport/busemtmad/lines/${encodeURIComponent(code)}/stops/${direction}/`
+    }
+    const { r, json } = await request(upstreamPath, upstreamMethod, upstreamBody)
 
     const ok = OK_CODES.includes(json.code)
     const usable = isStopList ? ok && json.data?.length > 0 : hasData(route.kind, json)
@@ -82,7 +112,8 @@ export async function emtProxy(method, path, body, env) {
     }
     return {
       status: 200,
-      json: isStopList ? slimStops(json) : json,
+      // sin la correspondencia de líneas es mejor fallar que dejar cacheado un listado erróneo
+      json: isStopList ? slimStops(json, await getLineInfo(request)) : json,
       cache: route.kind !== 'arrivals' && ok && usable,
     }
   } catch (e) {

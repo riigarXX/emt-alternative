@@ -3,6 +3,8 @@
 
 const TIMEOUT_MS = 12000
 const STOPS_TIMEOUT_MS = 45000 // el listado completo pesa bastante más
+// El proxy cachea listado y recorridos en la CDN: se sube al cambiar lo que devuelve para una misma ruta.
+const API_VERSION = 2
 
 async function emt(path, body, timeout = TIMEOUT_MS) {
   // AbortController en vez de AbortSignal.timeout, que falta en iOS < 16
@@ -50,16 +52,24 @@ const coords = (s) => {
 }
 
 /* ---------- paradas (buscador) ---------- */
-const STOPS_CACHE = 'bus.stops.v2'
+const STOPS_CACHE = 'bus.stops.v3'
 let stopsMem = null
+let stopsPending = null
 
-export async function getStops() {
-  if (stopsMem) return stopsMem
+// Buscar y Mapa comparten la descarga: cambiar de pestaña a medias no la repite.
+export function getStops() {
+  if (stopsMem) return Promise.resolve(stopsMem)
+  stopsPending ||= loadStops().finally(() => { stopsPending = null })
+  return stopsPending
+}
+
+async function loadStops() {
   try {
+    localStorage.removeItem('bus.stops.v2') // tenía códigos internos y ocupa sitio que necesita la nueva
     const cached = JSON.parse(localStorage.getItem(STOPS_CACHE))
     if (cached?.list?.length && Date.now() - cached.t < 7 * 864e5) return (stopsMem = cached.list)
   } catch {}
-  const json = await emt('/v1/transport/busemtmad/stops/list/', undefined, STOPS_TIMEOUT_MS)
+  const json = await emt(`/v1/transport/busemtmad/stops/list/?v=${API_VERSION}`, undefined, STOPS_TIMEOUT_MS)
   const list = (json.data || []).map((s) => {
     const p = coords(s)
     return {
@@ -126,7 +136,7 @@ const routeCache = new Map()
 async function lineStops(line, dir) {
   const key = `${line}/${dir}`
   if (routeCache.has(key)) return routeCache.get(key)
-  const json = await emt(`/v1/transport/busemtmad/lines/${line}/stops/${dir}/`)
+  const json = await emt(`/v1/transport/busemtmad/lines/${line}/stops/${dir}/?v=${API_VERSION}`)
   const d = json.data
   const arr = d?.stops || d?.[0]?.stops || (Array.isArray(d) ? d : [])
   const stops = arr.map((s) => ({
