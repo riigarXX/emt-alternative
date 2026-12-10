@@ -1,15 +1,31 @@
 ﻿// Cliente de la API de la EMT de Madrid a través de nuestro proxy (/api/emt/*).
 // Las credenciales viven solo en el servidor (variables de entorno).
 
-async function emt(path, body) {
-  const res = await fetch(`/api/emt${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.error || json.description || `Error ${res.status} al consultar la EMT`)
-  return json
+const TIMEOUT_MS = 12000
+const STOPS_TIMEOUT_MS = 45000 // el listado completo pesa bastante más
+
+async function emt(path, body, timeout = TIMEOUT_MS) {
+  // AbortController en vez de AbortSignal.timeout, que falta en iOS < 16
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeout)
+  try {
+    const res = await fetch(`/api/emt${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    })
+    const json = await res.json().catch(() => null)
+    if (ctrl.signal.aborted) throw new Error()
+    if (!res.ok) throw new Error(json?.error || json?.description || `Error ${res.status} al consultar la EMT`)
+    if (!json) throw new Error('Respuesta no válida del servidor')
+    return json
+  } catch (e) {
+    if (ctrl.signal.aborted) throw new Error('La EMT tarda demasiado en responder')
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
 }
 /* ---------- utilidades ---------- */
 export const norm = (s) =>
@@ -43,7 +59,7 @@ export async function getStops() {
     const cached = JSON.parse(localStorage.getItem(STOPS_CACHE))
     if (cached?.list?.length && Date.now() - cached.t < 7 * 864e5) return (stopsMem = cached.list)
   } catch {}
-  const json = await emt('/v1/transport/busemtmad/stops/list/')
+  const json = await emt('/v1/transport/busemtmad/stops/list/', undefined, STOPS_TIMEOUT_MS)
   const list = (json.data || []).map((s) => {
     const p = coords(s)
     return {
@@ -118,18 +134,19 @@ async function lineStops(line, dir) {
     name: s.name,
     pos: coords(s),
   }))
-  routeCache.set(key, stops)
+  if (stops.length) routeCache.set(key, stops)
   return stops
 }
 
 // Devuelve { stops, userIdx, busIdx } — busIdx es la última parada que el bus ya ha pasado.
 export async function getRoute(line, stopId, bus) {
-  const dirs = await Promise.all([1, 2].map((d) => lineStops(line, d).catch(() => [])))
+  let failure
+  const dirs = await Promise.all([1, 2].map((d) => lineStops(line, d).catch((e) => { failure = e; return [] })))
   const cands = dirs.filter((s) => s.some((x) => x.id === String(stopId)))
   const after = (s) => s.length - s.findIndex((x) => x.id === String(stopId))
   // Si la parada está en ambos sentidos, elegimos el que tenga más paradas tras ella
   const stops = cands.sort((a, b) => after(b) - after(a))[0]
-  if (!stops) throw new Error('No se encontró el recorrido de esta línea')
+  if (!stops) throw failure || new Error('No se encontró el recorrido de esta línea')
   const userIdx = stops.findIndex((x) => x.id === String(stopId))
   // Estimamos dónde está el bus restando DistanceBus (metros) hacia atrás por el recorrido
   let busIdx = -1

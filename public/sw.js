@@ -1,6 +1,6 @@
 // Service worker: cachea la "carcasa" de la app para que abra offline.
 // Las llamadas a la API de la EMT nunca se cachean (los tiempos son en vivo).
-const CACHE = 'bus-madrid-v1'
+const CACHE = 'bus-madrid-v2'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -18,7 +18,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/emt')) return
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
 
   // Navegación: red primero, caché como respaldo offline.
   if (req.mode === 'navigate') {

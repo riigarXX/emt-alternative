@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getArrivals, getRoute, getStops, searchStops } from './api.js'
 
 const REFRESH_MS = 20000
@@ -16,6 +16,53 @@ function useLocalStorage(key, initial) {
   useEffect(() => localStorage.setItem(key, JSON.stringify(v)), [key, v])
   return [v, setV]
 }
+
+// Tiempos en vivo de varias paradas: { [id]: { lines, t, error } }. Si un refresco falla
+// se conservan los últimos datos buenos (y su hora `t`) junto al error.
+function useArrivals(stops) {
+  const [data, setData] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(Date.now())
+  const latest = useRef({})
+  const ids = stops.map((s) => s.id).join(',')
+
+  const refresh = useCallback(async () => {
+    setBusy(true)
+    await Promise.all(
+      (ids ? ids.split(',') : []).map(async (id) => {
+        // si mientras tanto se lanzó otra petición para esta parada, esta respuesta ya no vale
+        const n = (latest.current[id] = (latest.current[id] || 0) + 1)
+        try {
+          const lines = await getArrivals(id)
+          if (latest.current[id] === n) setData((d) => ({ ...d, [id]: { lines, t: Date.now() } }))
+        } catch (e) {
+          if (latest.current[id] === n) setData((d) => ({ ...d, [id]: { ...d[id], error: e.message } }))
+        }
+      })
+    )
+    setBusy(false)
+  }, [ids])
+
+  useEffect(() => {
+    refresh()
+    const t = setInterval(refresh, REFRESH_MS)
+    // al volver a la app (desde segundo plano) se actualiza al instante
+    const vis = () => document.visibilityState === 'visible' && refresh()
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', vis)
+    }
+  }, [refresh])
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+
+  return { data, busy, now, refresh }
+}
+
 const buzz = (ms = 12) => navigator.vibrate?.(ms)
 
 /* ---------- formato ---------- */
@@ -52,6 +99,7 @@ const I = {
   chevron: 'M9 6l6 6-6 6',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   check: 'M5 12l5 5 9-10',
+  back: 'M15 6l-6 6 6 6',
 }
 
 /* ---------- App ---------- */
@@ -100,7 +148,7 @@ export default function App() {
       {tab === 'favs' ? (
         <Favorites favs={favs} editing={editing} setEditing={setEditing} onRemove={removeFav} onOpenRoute={setRoute} goSearch={() => setTab('search')} />
       ) : (
-        <Search isFav={isFav} toggleFav={toggleFav} />
+        <Search isFav={isFav} toggleFav={toggleFav} onOpenRoute={setRoute} />
       )}
 
       {toast && (
@@ -129,45 +177,7 @@ export default function App() {
 
 /* ---------- Favoritos ---------- */
 function Favorites({ favs, editing, setEditing, onRemove, onOpenRoute, goSearch }) {
-  const [data, setData] = useState({})
-  const [busy, setBusy] = useState(false)
-  const [now, setNow] = useState(Date.now())
-
-  const load = useCallback(async (list) => {
-    setBusy(true)
-    await Promise.all(
-      list.map(async (f) => {
-        try {
-          const lines = await getArrivals(f.id)
-          setData((d) => ({ ...d, [f.id]: { lines, t: Date.now() } }))
-        } catch (e) {
-          setData((d) => ({ ...d, [f.id]: { ...d[f.id], error: e.message } }))
-        }
-      })
-    )
-    setBusy(false)
-  }, [])
-
-  const ids = favs.map((f) => f.id).join(',')
-  useEffect(() => {
-    load(favs)
-    const t = setInterval(() => load(favs), REFRESH_MS)
-    return () => clearInterval(t)
-  }, [ids, load]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [])
-
-  // al volver a la app (desde segundo plano) se actualiza al instante
-  useEffect(() => {
-    const vis = () => document.visibilityState === 'visible' && load(favs)
-    document.addEventListener('visibilitychange', vis)
-    return () => document.removeEventListener('visibilitychange', vis)
-  }, [ids, load]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const last = Math.max(0, ...Object.values(data).map((d) => d.t || 0))
+  const { data, busy, now, refresh } = useArrivals(favs)
 
   return (
     <>
@@ -179,7 +189,7 @@ function Favorites({ favs, editing, setEditing, onRemove, onOpenRoute, goSearch 
           </div>
           {favs.length > 0 && (
             <div className="hero-actions">
-              <button className={`icon-btn ${busy ? 'spin' : ''}`} aria-label="Actualizar" onClick={() => { buzz(); load(favs) }}>
+              <button className={`icon-btn ${busy ? 'spin' : ''}`} aria-label="Actualizar" onClick={() => { buzz(); refresh() }}>
                 <Icon d={I.refresh} size={20} />
               </button>
               <button className={`icon-btn ${editing ? 'on' : ''}`} aria-label={editing ? 'Terminar edición' : 'Editar favoritos'} onClick={() => { buzz(); setEditing(!editing) }}>
@@ -188,12 +198,7 @@ function Favorites({ favs, editing, setEditing, onRemove, onOpenRoute, goSearch 
             </div>
           )}
         </div>
-        {favs.length > 0 && (
-          <p className="live">
-            <i className={busy ? 'dot busy' : 'dot'} />
-            {last ? `Actualizado ${ago(last, now)}` : 'Cargando tiempos…'}
-          </p>
-        )}
+        {favs.length > 0 && <LiveStatus states={favs.map((f) => data[f.id])} busy={busy} now={now} />}
       </header>
 
       <main>
@@ -206,7 +211,7 @@ function Favorites({ favs, editing, setEditing, onRemove, onOpenRoute, goSearch 
           </div>
         ) : (
           favs.map((f) => (
-            <StopCard key={f.id} stop={f} state={data[f.id]} editing={editing} onRemove={() => onRemove(f.id)} onOpenRoute={onOpenRoute} />
+            <StopCard key={f.id} stop={f} state={data[f.id]} now={now} editing={editing} onRemove={() => onRemove(f.id)} onOpenRoute={onOpenRoute} />
           ))
         )}
       </main>
@@ -214,11 +219,31 @@ function Favorites({ favs, editing, setEditing, onRemove, onOpenRoute, goSearch 
   )
 }
 
-function StopCard({ stop, state, editing, onRemove, onOpenRoute }) {
+// Resume el estado de las paradas en pantalla: manda la más antigua, y los fallos se avisan.
+function LiveStatus({ states, busy, now }) {
+  const failed = states.filter((s) => s?.error).length
+  const times = states.map((s) => s?.t).filter(Boolean)
+  const text = failed
+    ? states.length === 1
+      ? 'No se pudo actualizar'
+      : `No se pudo actualizar ${failed} de ${states.length} paradas`
+    : times.length
+      ? `Actualizado ${ago(Math.min(...times), now)}`
+      : 'Cargando tiempos…'
+  return (
+    <p className="live">
+      <i className={`dot ${busy ? 'busy' : failed ? 'failed' : ''}`} />
+      {text}
+    </p>
+  )
+}
+
+function StopCard({ stop, state, now, editing, onRemove, onOpenRoute }) {
   const lines = state?.lines
   const keys = lines ? Object.keys(lines).sort((a, b) => lines[a][0].eta - lines[b][0].eta) : []
+  const stale = Boolean(state?.error && lines)
   return (
-    <section className={`card ${editing ? 'editing' : ''}`}>
+    <section className={`card ${editing ? 'editing' : ''} ${stale ? 'is-stale' : ''}`}>
       <div className="card-head">
         <div className="card-title">
           <span className="stopno"><Icon d={I.pin} size={13} sw={2.4} /> {stop.id}</span>
@@ -233,6 +258,7 @@ function StopCard({ stop, state, editing, onRemove, onOpenRoute }) {
 
       {!state && <div className="skeleton" />}
       {state?.error && !lines && <p className="err">No se pudo cargar: {state.error}</p>}
+      {stale && <p className="stale-note" role="status">No se pudo actualizar. Datos de {ago(state.t, now)}.</p>}
       {lines && !keys.length && <p className="muted pad">Sin autobuses próximos en esta parada.</p>}
 
       {keys.map((line) => {
@@ -261,16 +287,40 @@ function StopCard({ stop, state, editing, onRemove, onOpenRoute }) {
 }
 
 /* ---------- Buscador ---------- */
-function Search({ isFav, toggleFav }) {
+function Search({ isFav, toggleFav, onOpenRoute }) {
   const [q, setQ] = useState('')
   const [stops, setStops] = useState(null)
   const [err, setErr] = useState('')
+  const [open, setOpen] = useState(null) // parada cuyos tiempos se están viendo
+  const returnTo = useRef(null)
 
   useEffect(() => {
     getStops().then(setStops).catch((e) => setErr(e.message))
   }, [])
 
   const results = useMemo(() => (stops ? searchStops(stops, q) : []), [stops, q])
+
+  const openStop = (s) => {
+    buzz()
+    returnTo.current = { id: s.id, y: window.scrollY }
+    setOpen(s)
+  }
+
+  // al volver, se recupera la posición y el foco en el resultado que se abrió
+  useLayoutEffect(() => {
+    if (open) {
+      window.scrollTo(0, 0)
+      return
+    }
+    if (!returnTo.current) return
+    const { id, y } = returnTo.current
+    window.scrollTo(0, y)
+    document.getElementById(`result-${id}`)?.focus({ preventScroll: true })
+  }, [open])
+
+  if (open) {
+    return <StopView stop={open} fav={isFav(open.id)} onToggleFav={() => toggleFav(open)} onBack={() => setOpen(null)} onOpenRoute={onOpenRoute} />
+  }
 
   return (
     <>
@@ -279,7 +329,7 @@ function Search({ isFav, toggleFav }) {
         <h1>Buscar parada</h1>
         <label className="searchbox">
           <Icon d={I.search} size={22} />
-          <input autoFocus enterKeyHint="search" inputMode="search" autoComplete="off" autoCorrect="off" placeholder="Nº de parada o nombre" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input autoFocus={!q} enterKeyHint="search" inputMode="search" autoComplete="off" autoCorrect="off" placeholder="Nº de parada o nombre" value={q} onChange={(e) => setQ(e.target.value)} />
           {q && (
             <button type="button" aria-label="Borrar búsqueda" onClick={() => setQ('')}><Icon d={I.close} size={18} /></button>
           )}
@@ -302,19 +352,50 @@ function Search({ isFav, toggleFav }) {
         {stops && q && !results.length && <p className="hint-c">Sin resultados para “{q}”.</p>}
         {results.map((s) => (
           <div key={s.id} className="result">
-            <div className="info">
+            <button type="button" id={`result-${s.id}`} className="info result-open" onClick={() => openStop(s)}>
               <span className="stopno"><Icon d={I.pin} size={13} sw={2.4} /> {s.id}</span>
               <strong>{s.name}</strong>
-              <div className="chips">
+              <span className="chips">
                 {s.lines.slice(0, 9).map((l) => <LineChip key={l} line={l} small />)}
                 {s.lines.length > 9 && <span className="more">+{s.lines.length - 9}</span>}
-              </div>
-            </div>
-            <button className={`star ${isFav(s.id) ? 'on' : ''}`} aria-label={isFav(s.id) ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={() => toggleFav(s)}>
+              </span>
+            </button>
+            <button type="button" className={`star ${isFav(s.id) ? 'on' : ''}`} aria-label={isFav(s.id) ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={() => toggleFav(s)}>
               <Icon d={I.star} size={26} fill={isFav(s.id)} />
             </button>
           </div>
         ))}
+      </main>
+    </>
+  )
+}
+
+/* ---------- Parada (sin guardarla) ---------- */
+function StopView({ stop, fav, onToggleFav, onBack, onOpenRoute }) {
+  const { data, busy, now, refresh } = useArrivals([stop])
+
+  return (
+    <>
+      <header className="hero">
+        <div className="hero-row stop-view-bar">
+          <button autoFocus className="icon-btn" aria-label="Volver a los resultados" onClick={() => { buzz(); onBack() }}>
+            <Icon d={I.back} size={22} />
+          </button>
+          <div className="hero-actions">
+            <button className={`icon-btn ${busy ? 'spin' : ''}`} aria-label="Actualizar" onClick={() => { buzz(); refresh() }}>
+              <Icon d={I.refresh} size={20} />
+            </button>
+            <button className={`icon-btn ${fav ? 'on' : ''}`} aria-label={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={onToggleFav}>
+              <Icon d={I.star} size={22} fill={fav} />
+            </button>
+          </div>
+        </div>
+        <p className="eyebrow">EMT Madrid</p>
+        <h1>Tiempos</h1>
+        <LiveStatus states={[data[stop.id]]} busy={busy} now={now} />
+      </header>
+      <main>
+        <StopCard stop={stop} state={data[stop.id]} now={now} onOpenRoute={onOpenRoute} />
       </main>
     </>
   )
