@@ -35,18 +35,28 @@ function slimStops(j) {
 export async function emtProxy(method, path, body, env) {
   if (!ALLOWED.test(path) || path.includes('..')) return { status: 400, json: { error: 'Ruta no permitida' } }
   if (method !== 'GET' && method !== 'POST') return { status: 405, json: { error: 'Método no permitido' } }
+  const isStopList = /\/stops\/list\/?$/.test(path)
+  // La EMT solo admite POST con `[]` en el listado; el cliente nos sigue pidiendo GET para que la CDN lo cachee.
+  const upstreamMethod = isStopList ? 'POST' : method
+  const upstreamBody = isStopList ? [] : (body ?? {})
   try {
     const call = async (force) =>
       fetch(`${BASE}${path}`, {
-        method,
-        headers: { accessToken: await getToken(env, force), ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
-        body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
+        method: upstreamMethod,
+        headers: { accessToken: await getToken(env, force), ...(upstreamMethod === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+        body: upstreamMethod === 'POST' ? JSON.stringify(upstreamBody) : undefined,
       })
     let r = await call(false)
     if (r.status === 401 || r.status === 403) r = await call(true)
-    let json = await r.json()
-    if (/\/stops\/list\/?$/.test(path)) json = slimStops(json)
-    return { status: r.ok ? 200 : r.status, json, cache: /\/stops\/list\/?$/.test(path) || /\/lines\/[^/]+\/stops\//.test(path) }
+    let json = await r.json().catch(() => {
+      throw new Error(`La EMT devolvió una respuesta no JSON (HTTP ${r.status})`)
+    })
+    if (isStopList) {
+      // Un error aquí no puede salir como 200: la CDN guardaría un día una lista vacía.
+      if (json.code !== '00') return { status: 502, json: { error: json.description || 'La EMT no devolvió el listado de paradas' } }
+      json = slimStops(json)
+    }
+    return { status: r.ok ? 200 : r.status, json, cache: isStopList || /\/lines\/[^/]+\/stops\//.test(path) }
   } catch (e) {
     return { status: e.status || 502, json: { error: e.message } }
   }

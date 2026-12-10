@@ -1,7 +1,8 @@
-import { emtProxy } from '../_emt.js'
+import { emtProxy } from './_emt.js'
 
 export default async function handler(req, res) {
-  const path = req.url.split('?')[0].replace(/^\/api\/emt/, '')
+  // Fuera de Next.js no hay rutas catch-all: el rewrite de vercel.json pasa la ruta en ?path=
+  const path = '/' + [req.query.path ?? ''].flat().join('/')
   const { status, json, cache } = await emtProxy(req.method, path, req.body, process.env)
   res.setHeader(
     'Cache-Control',
