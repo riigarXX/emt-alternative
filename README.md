@@ -47,10 +47,10 @@ en la nube: no se pierden al borrar los datos del navegador y se comparten entre
 5. **URLs permitidas**: Authentication → URL Configuration:
    - Site URL: `https://emt-alternative.vercel.app`
    - Redirect URLs: añade `http://localhost:5173` (y, si usas previews de Vercel, su dominio).
-6. **Variables de entorno**: `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
-   - En Vercel: Project Settings → Environment Variables, para *Production* y *Preview*; después redeploy
-     (las variables `VITE_*` se incrustan al compilar).
-   - En local: añádelas a `.env.local` (ver `.env.example`) y reinicia `npm run dev`.
+6. **Configuración en la app**: la URL del proyecto y su *publishable key* (pública por diseño) son
+   los valores por defecto de `src/lib/supabase.ts`. Para usar otro proyecto, define
+   `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (en Vercel o en `.env.local`); si las defines
+   vacías, las cuentas se desactivan.
 
 Cómo sincroniza: `localStorage` sigue siendo la copia local (y la que se usa sin conexión). Al
 iniciar sesión se juntan los favoritos de la nube (primero, en su orden) con los locales que
