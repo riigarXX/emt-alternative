@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { SOL, stopsInBounds } from './logic.js'
+import { SOL, stopsInBounds } from '../lib/logic'
+import type { GeoPos, LatLon, LocatedStop, MapMemory, Stop } from '../lib/types'
 
 const MIN_ZOOM = 15 // más lejos habría cientos de paradas amontonadas
 const MAX_MARKERS = 150
@@ -11,32 +12,54 @@ const USER_ZOOM = 17
 const TAP_RADIUS_PX = 26
 
 // Los marcadores se pintan en canvas, así que sus colores no pueden venir del CSS.
-const STOP = { radius: 8, color: '#fff', weight: 2.5, fillColor: '#3a2fff', fillOpacity: 1 }
-const FAV = { ...STOP, radius: 9, fillColor: '#ffb400' }
-const SELECTED = { ...STOP, radius: 12, weight: 4, fillColor: '#f06a12' }
-const ME = { radius: 8, color: '#fff', weight: 3, fillColor: '#16a765', fillOpacity: 1 }
+// Misma paleta que styles.css: azul de línea diurna, amarillo de favorito con borde de tinta y verde de "tú".
+const STOP: L.CircleMarkerOptions = { radius: 8, color: '#fff', weight: 2.5, fillColor: '#0a57b0', fillOpacity: 1 }
+const FAV: L.CircleMarkerOptions = { ...STOP, radius: 9, color: '#16171a', weight: 2.5, fillColor: '#ffd23f' }
+const SELECTED: L.CircleMarkerOptions = { ...STOP, radius: 12, weight: 4, fillColor: '#16171a' }
+const ME = { radius: 8, color: '#fff', weight: 3, fillColor: '#0b7a3b', fillOpacity: 1 } satisfies L.CircleMarkerOptions
 
-// `memory` es un objeto mutable del padre que conserva la vista al desmontar el mapa.
-export default function StopMap({ stops, userPos, autoCenter, centerOn, onCentered, selected, isFav, onSelect, memory }) {
-  const el = useRef(null)
-  const map = useRef(null)
-  const stopLayer = useRef(null)
-  const meLayer = useRef(null)
-  const shown = useRef([])
+// Teselas CARTO Voyager (gratuitas, sin clave): más limpias que las de OSM y con la misma base de datos.
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const TILE_OPTIONS: L.TileLayerOptions = {
+  maxZoom: 19,
+  attribution:
+    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+}
+
+const isLocated = (s: Stop | undefined): s is LocatedStop => Boolean(s && Number.isFinite(s.lat))
+
+interface Props {
+  stops: Stop[] | null
+  userPos: GeoPos | null
+  autoCenter: LatLon | null
+  centerOn: LatLon | null
+  onCentered: () => void
+  selected: Stop | undefined
+  isFav: (id: string) => boolean
+  onSelect: (s: Stop | null) => void
+  // objeto mutable del padre que conserva la vista al desmontar el mapa
+  memory: MapMemory
+}
+
+export default function StopMap({ stops, userPos, autoCenter, centerOn, onCentered, selected, isFav, onSelect, memory }: Props) {
+  const el = useRef<HTMLDivElement>(null)
+  const map = useRef<L.Map | null>(null)
+  const stopLayer = useRef<L.LayerGroup | null>(null)
+  const meLayer = useRef<L.LayerGroup | null>(null)
+  const shown = useRef<LocatedStop[]>([])
   const select = useRef(onSelect)
   select.current = onSelect
   const [moves, setMoves] = useState(0)
   const [hint, setHint] = useState('')
 
   useEffect(() => {
-    const start = memory.view || { center: [SOL.lat, SOL.lon], zoom: DEFAULT_ZOOM }
-    const m = L.map(el.current, { preferCanvas: true, zoomControl: false, attributionControl: false }).setView(start.center, start.zoom)
+    const node = el.current
+    if (!node) return
+    const start = memory.view || { center: [SOL.lat, SOL.lon] as [number, number], zoom: DEFAULT_ZOOM }
+    const m = L.map(node, { preferCanvas: true, zoomControl: false, attributionControl: false }).setView(start.center, start.zoom)
     // arriba para que no la tapen la tarjeta de parada ni la barra de pestañas
     L.control.attribution({ position: 'topright' }).addTo(m)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(m)
+    L.tileLayer(TILES, TILE_OPTIONS).addTo(m)
     stopLayer.current = L.layerGroup().addTo(m)
     meLayer.current = L.layerGroup().addTo(m)
 
@@ -48,8 +71,8 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     // si el usuario ya está explorando, no le movemos el mapa cuando llegue el GPS
     m.on('dragstart', () => { memory.autoCentered = true })
     // En vez de depender de acertar en el círculo, se elige la parada más próxima al dedo.
-    m.on('click', (e) => {
-      let best = null
+    m.on('click', (e: L.LeafletMouseEvent) => {
+      let best: LocatedStop | null = null
       let bestPx = TAP_RADIUS_PX
       for (const s of shown.current) {
         const px = m.latLngToContainerPoint([s.lat, s.lon]).distanceTo(e.containerPoint)
@@ -63,7 +86,7 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     })
 
     const resize = window.ResizeObserver && new ResizeObserver(() => m.invalidateSize())
-    resize?.observe(el.current)
+    resize?.observe(node)
     map.current = m
     setMoves((n) => n + 1)
     return () => {
@@ -75,7 +98,9 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
 
   useEffect(() => {
     const m = map.current
-    stopLayer.current.clearLayers()
+    const layer = stopLayer.current
+    if (!m || !layer) return
+    layer.clearLayers()
     shown.current = []
     if (m.getZoom() < MIN_ZOOM) {
       setHint('Acerca el mapa para ver las paradas')
@@ -91,42 +116,45 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     )
     setHint(found.total > found.stops.length ? 'Acerca el mapa para ver todas las paradas' : '')
     // la seleccionada va la última para quedar por encima
-    const list = found.stops.filter((s) => s.id !== selected?.id)
-    if (selected && Number.isFinite(selected.lat)) list.push(selected)
+    const list: LocatedStop[] = found.stops.filter((s) => s.id !== selected?.id)
+    if (isLocated(selected)) list.push(selected)
     shown.current = list
     for (const s of list) {
       const style = s.id === selected?.id ? SELECTED : isFav(s.id) ? FAV : STOP
-      L.circleMarker([s.lat, s.lon], { ...style, interactive: false }).addTo(stopLayer.current)
+      L.circleMarker([s.lat, s.lon], { ...style, interactive: false }).addTo(layer)
     }
   }, [moves, stops, selected, isFav])
 
   useEffect(() => {
-    meLayer.current.clearLayers()
+    const layer = meLayer.current
+    if (!layer) return
+    layer.clearLayers()
     if (!userPos) return
-    const at = [userPos.lat, userPos.lon]
-    if (userPos.accuracy) L.circle(at, { radius: userPos.accuracy, weight: 1, color: ME.fillColor, fillOpacity: 0.12, interactive: false }).addTo(meLayer.current)
-    L.circleMarker(at, { ...ME, interactive: false }).addTo(meLayer.current)
+    const at: L.LatLngTuple = [userPos.lat, userPos.lon]
+    if (userPos.accuracy) L.circle(at, { radius: userPos.accuracy, weight: 1, color: ME.fillColor, fillOpacity: 0.12, interactive: false }).addTo(layer)
+    L.circleMarker(at, { ...ME, interactive: false }).addTo(layer)
   }, [userPos])
 
   // primera vez que hay posición útil: centrar en ella
   useEffect(() => {
-    if (!autoCenter || memory.autoCentered) return
+    if (!autoCenter || memory.autoCentered || !map.current) return
     memory.autoCentered = true
     map.current.setView([autoCenter.lat, autoCenter.lon], USER_ZOOM)
   }, [autoCenter, memory])
 
   // petición explícita del botón "mi posición"
   useEffect(() => {
-    if (!centerOn) return
+    const m = map.current
+    if (!centerOn || !m) return
     memory.autoCentered = true
-    map.current.setView([centerOn.lat, centerOn.lon], Math.max(map.current.getZoom(), USER_ZOOM))
+    m.setView([centerOn.lat, centerOn.lon], Math.max(m.getZoom(), USER_ZOOM))
     onCentered()
   }, [centerOn, onCentered, memory])
 
   // que la tarjeta inferior no tape la parada elegida
   useEffect(() => {
-    if (selected && Number.isFinite(selected.lat)) {
-      map.current.panInside([selected.lat, selected.lon], { paddingTopLeft: [30, 50], paddingBottomRight: [30, 230] })
+    if (isLocated(selected)) {
+      map.current?.panInside([selected.lat, selected.lon], { paddingTopLeft: [30, 50], paddingBottomRight: [30, 230] })
     }
   }, [selected?.id])
 

@@ -1,0 +1,127 @@
+// Tipos de dominio de la app y de las respuestas de la EMT (tal como llegan por nuestro proxy).
+
+export interface LatLon {
+  lat: number
+  lon: number
+}
+
+// Posición del usuario según el GPS del dispositivo.
+export interface GeoPos extends LatLon {
+  accuracy?: number
+}
+
+export type GeoStatus = 'idle' | 'loading' | 'ok' | 'denied' | 'error' | 'unsupported'
+
+export interface GeoState {
+  status: GeoStatus
+  pos: GeoPos | null
+}
+
+// Parada del listado (o favorito guardado, que no lleva coordenadas).
+export interface Stop {
+  id: string
+  name: string
+  lines: string[]
+  lat?: number
+  lon?: number
+}
+
+export type LocatedStop = Stop & LatLon
+export type StopWithDist = LocatedStop & { dist: number }
+
+export interface Arrival {
+  eta: number // segundos
+  dist: number // metros hasta la parada
+  bus?: number | string // identificador del vehículo
+  dest: string
+  pos: LatLon | null // GPS del bus; null si la EMT no la da
+}
+
+// { [línea]: los 2 próximos buses }
+export type LineArrivals = Record<string, Arrival[]>
+
+// Si un refresco falla se conservan los últimos datos buenos (y su hora `t`) junto al error.
+export type ArrivalState =
+  | { lines: LineArrivals; t: number; error?: string }
+  | { lines?: undefined; t?: undefined; error: string }
+
+export interface RouteStop {
+  id: string
+  name: string
+  pos: LatLon | null
+}
+
+// busIdx es la última parada que el bus ya ha pasado (-1 si no se sabe).
+export interface RouteInfo {
+  stops: RouteStop[]
+  userIdx: number
+  busIdx: number
+}
+
+export type Tab = 'favs' | 'search' | 'map'
+
+export interface RouteParams {
+  stop: Stop
+  line: string
+  bus: Arrival
+  dest: string
+  t: number
+}
+
+// Pantallas superpuestas guardadas en history.state.
+export type Layer =
+  | { type: 'stop'; tab: Tab; stop: Stop }
+  | { type: 'peek'; tab: Tab; stop: Stop }
+  | ({ type: 'route'; tab: Tab } & RouteParams)
+
+export interface MapMemory {
+  view?: { center: [number, number]; zoom: number } | null
+  autoCentered?: boolean
+}
+
+/* ---------- respuestas de la EMT (parciales: solo lo que se usa) ---------- */
+export interface EmtEnvelope<T> {
+  code?: string
+  description?: string
+  error?: string
+  data?: T
+}
+
+export interface EmtGeometry {
+  type?: string
+  coordinates?: number[]
+}
+
+type EmtId = string | number
+
+export interface EmtStopListItem {
+  node?: EmtId
+  stopId?: EmtId
+  stop?: EmtId
+  name?: string
+  geometry?: EmtGeometry
+  dataLine?: Array<string | { label?: string; line?: string }>
+  lines?: Array<string | { label?: string; line?: string }>
+}
+
+export interface EmtArrive {
+  line?: string
+  bus?: number | string
+  destination?: string
+  estimateArrive?: number | string
+  DistanceBus?: number | string
+  positionTypeBus?: string
+  geometry?: EmtGeometry
+}
+
+export type EmtArrivesData = Array<{ Arrive?: EmtArrive[] }>
+
+export interface EmtLineStop {
+  stop?: EmtId
+  node?: EmtId
+  stopId?: EmtId
+  name?: string
+  geometry?: EmtGeometry
+}
+
+export type EmtLineStopsData = { stops?: EmtLineStop[] } | Array<EmtLineStop & { stops?: EmtLineStop[] }>

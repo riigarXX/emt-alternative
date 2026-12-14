@@ -1,0 +1,170 @@
+import { lazy, Suspense, useEffect, useRef, useState, type TouchEvent } from 'react'
+import { useArrivals } from '../hooks/useArrivals'
+import { getRoute } from '../lib/api'
+import { errorMessage } from '../lib/errors'
+import { ago, buzz, fmtDist, fmtEta, lineKind } from '../lib/format'
+import { liveEta, MAX_EXTRAPOLATE_MS } from '../lib/logic'
+import type { RouteInfo, RouteParams } from '../lib/types'
+import { Icon, I } from './Icon'
+import { LineChip } from './LineChip'
+import type { BusOnMap } from './LiveBusMap'
+import { MapBoundary } from './MapBoundary'
+
+const LiveBusMap = lazy(() => import('./LiveBusMap'))
+
+// Con la hoja abierta se sigue a un bus concreto: se refresca más a menudo que las listas.
+const SHEET_REFRESH_MS = 10000
+
+type SheetView = 'map' | 'list'
+
+const VIEWS: [SheetView, string, string][] = [['map', 'Mapa', I.map], ['list', 'Paradas', I.list]]
+
+/* ---------- Recorrido ---------- */
+export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & { onClose: () => void }) {
+  const [r, setR] = useState<RouteInfo | null>(null)
+  const [err, setErr] = useState('')
+  const [dy, setDy] = useState(0)
+  const startY = useRef<number | null>(null)
+  const scrolled = useRef(false)
+  // sin elección del usuario, se abre en el mapa en cuanto hay una posición que enseñar
+  const [view, setView] = useState<SheetView | null>(() => (bus.pos ? 'map' : null))
+
+  // la hoja se abre con la foto de un bus; después sigue a ese mismo bus en los refrescos
+  const { data, now } = useArrivals([stop], SHEET_REFRESH_MS)
+  const state = data[stop.id]
+  const fresh = state?.lines && state.t > t ? state : null
+  const match = fresh ? fresh.lines[line]?.find((a) => a.bus === bus.bus) : null
+  const gone = Boolean(fresh && !match)
+  const current = match || bus
+  const since = match && fresh ? fresh.t : t
+  const stale = !gone && now - since > MAX_EXTRAPOLATE_MS
+  const dist = gone ? NaN : current.dist
+
+  // posición para el mapa: GPS si la hay; si no, la parada estimada a partir de la distancia
+  const gpsPos = gone ? null : current.pos
+  const estPos = !gone && r && r.busIdx >= 0 ? r.stops[r.busIdx]?.pos ?? null : null
+  const busOnMap: BusOnMap | null = gpsPos ? { pos: gpsPos, estimated: false } : estPos ? { pos: estPos, estimated: true } : null
+  const hasPos = busOnMap !== null
+  const mode: SheetView = view ?? 'list'
+
+  useEffect(() => {
+    if (view === null && hasPos) setView('map')
+  }, [view, hasPos])
+
+  useEffect(() => {
+    let alive = true
+    getRoute(line, stop.id, { dist })
+      .then((x) => { if (alive) { setR(x); setErr('') } })
+      .catch((e: unknown) => alive && setErr(errorMessage(e)))
+    return () => { alive = false }
+  }, [line, stop.id, dist])
+
+  useEffect(() => {
+    if (!r || mode !== 'list' || scrolled.current) return
+    scrolled.current = true
+    document.getElementById('bus-marker')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [r, mode])
+
+  useEffect(() => {
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = '' }
+  }, [])
+
+  // deslizar hacia abajo desde la cabecera cierra la hoja
+  const down = (e: TouchEvent) => { startY.current = e.touches[0].clientY }
+  const move = (e: TouchEvent) => {
+    const y0 = startY.current
+    if (y0 != null) setDy(Math.max(0, e.touches[0].clientY - y0))
+  }
+  const up = () => {
+    // al cerrar no se recoloca: la hoja se desmonta cuando el historial retrocede
+    if (dy > 110) onClose()
+    else setDy(0)
+    startY.current = null
+  }
+
+  const f = fmtEta(gone ? NaN : liveEta(current.eta, since, now))
+  const from = r ? Math.max(0, (r.busIdx >= 0 ? r.busIdx : r.userIdx) - 2) : 0
+  const to = r ? Math.min(r.stops.length, r.userIdx + 7) : 0
+  const mapNote = busOnMap
+    ? busOnMap.estimated
+      ? 'Posición estimada'
+      : `GPS ${ago(since, now)}`
+    : r && !gone
+      ? 'Sin posición del autobús'
+      : ''
+
+  return (
+    <div className="sheet-bg" onClick={onClose} style={{ opacity: 1 - dy / 600 }}>
+      <div className={`sheet kind-${lineKind(line)}`} onClick={(e) => e.stopPropagation()} style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: dy ? 'none' : undefined }}>
+        <div className="sheet-top" onTouchStart={down} onTouchMove={move} onTouchEnd={up}>
+          <div className="grab" />
+          <div className="sheet-head">
+            <LineChip line={line} />
+            <div>
+              <strong>{dest || 'Recorrido'}</strong>
+              <small>Parada {stop.id} · {stop.name}</small>
+            </div>
+            <button className="icon-btn light" aria-label="Cerrar" onClick={onClose}><Icon d={I.close} size={20} /></button>
+          </div>
+        </div>
+
+        <div className="sheet-body">
+          <div className={`sheet-eta ${stale ? 'is-stale' : ''}`}>
+            <span className={`eta big ${f.cls}`}><b>{f.num}</b>{f.unit && <small>{f.unit}</small>}</span>
+            <span className="eta-info">
+              <strong>{fmtDist(dist)}</strong>
+              <small>hasta tu parada{bus.bus ? ` · bus ${bus.bus}` : ''}</small>
+            </span>
+          </div>
+          {stale && <p className="stale-note" role="status">Datos de {ago(since, now)}.</p>}
+          {gone && <p className="stale-note" role="status">Este autobús ya no figura entre los próximos de la parada.</p>}
+
+          <div className="sheet-toggle" role="group" aria-label="Cómo ver el recorrido">
+            {VIEWS.map(([id, label, icon]) => (
+              <button key={id} type="button" className={mode === id ? 'on' : ''} aria-pressed={mode === id} onClick={() => { buzz(); setView(id) }}>
+                <Icon d={icon} size={18} /> {label}
+              </button>
+            ))}
+          </div>
+
+          {err && <p className="err">{err}</p>}
+          {mode === 'map' ? (
+            <div className="live-map-wrap">
+              <MapBoundary>
+                <Suspense fallback={<div className="skeleton tall map-loading" />}>
+                  <LiveBusMap route={r} from={from} to={to} line={line} bus={busOnMap} note={mapNote} />
+                </Suspense>
+              </MapBoundary>
+            </div>
+          ) : (
+            <>
+              {!r && !err && <div className="skeleton tall" />}
+              {r && (
+                <ol className="route">
+                  {r.stops.slice(from, to).map((s, i) => {
+                    const idx = from + i
+                    const passed = idx <= r.busIdx
+                    const isUser = idx === r.userIdx
+                    const isBus = idx === r.busIdx
+                    return (
+                      <li key={s.id + idx} className={`${passed ? 'passed' : ''} ${isUser ? 'user' : ''}`}>
+                        <span className="dot" />
+                        <div>
+                          <span>{s.name}</span>
+                          {isUser && <em>Tu parada</em>}
+                        </div>
+                        {isBus && <span id="bus-marker" className="busmark"><Icon d={I.bus} size={15} /> Bus aquí</span>}
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+              {r && r.busIdx >= 0 && <p className="hint-c dark">Posición estimada según la distancia del bus a la parada.</p>}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

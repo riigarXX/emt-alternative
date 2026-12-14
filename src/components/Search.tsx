@@ -1,0 +1,62 @@
+import { useMemo, useState } from 'react'
+import { useStopReturn } from '../hooks/useStopReturn'
+import { useStops } from '../hooks/useStops'
+import { searchStops } from '../lib/api'
+import type { RouteParams, Stop } from '../lib/types'
+import { Icon, I } from './Icon'
+import { StopRow, StopsError } from './StopRow'
+import { StopView } from './StopView'
+
+interface Props {
+  open: Stop | undefined
+  onOpen: (s: Stop) => void
+  onBack: () => void
+  isFav: (id: string) => boolean
+  toggleFav: (s: Stop) => void
+  onOpenRoute: (r: RouteParams) => void
+}
+
+/* ---------- Buscador ---------- */
+export function Search({ open, onOpen, onBack, isFav, toggleFav, onOpenRoute }: Props) {
+  const [q, setQ] = useState('')
+  const { stops, err, retry } = useStops()
+  const results = useMemo(() => (stops ? searchStops(stops, q) : []), [stops, q])
+  const openStop = useStopReturn(open, onOpen)
+
+  if (open) {
+    return <StopView stop={open} fav={isFav(open.id)} onToggleFav={() => toggleFav(open)} onBack={onBack} onOpenRoute={onOpenRoute} />
+  }
+
+  return (
+    <>
+      <header className="hero">
+        <h1>Buscar parada</h1>
+        <label className="searchbox">
+          <Icon d={I.search} size={22} />
+          <input autoFocus={!q} enterKeyHint="search" inputMode="search" autoComplete="off" autoCorrect="off" placeholder="Nº de parada o nombre" value={q} onChange={(e) => setQ(e.target.value)} />
+          {q && (
+            <button type="button" aria-label="Borrar búsqueda" onClick={() => setQ('')}><Icon d={I.close} size={18} /></button>
+          )}
+        </label>
+      </header>
+      <main>
+        {err && <StopsError message={err} onRetry={retry} />}
+        {!stops && !err && (
+          <>
+            <p className="hint-c">Cargando paradas… (solo la primera vez)</p>
+            <div className="skeleton tall" />
+          </>
+        )}
+        {stops && !q && (
+          <div className="empty small">
+            <p>Escribe el número de la parada (lo ves en el poste) o parte de su nombre.</p>
+          </div>
+        )}
+        {stops && q && !results.length && <p className="hint-c">Sin resultados para “{q}”.</p>}
+        {results.map((s) => (
+          <StopRow key={s.id} stop={s} fav={isFav(s.id)} onOpen={() => openStop(s)} onToggleFav={() => toggleFav(s)} />
+        ))}
+      </main>
+    </>
+  )
+}

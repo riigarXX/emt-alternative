@@ -1,6 +1,6 @@
 // Service worker: cachea la "carcasa" de la app para que abra offline.
 // Las llamadas a la API de la EMT nunca se cachean (los tiempos son en vivo).
-const CACHE = 'bus-madrid-v2'
+const CACHE = 'bus-madrid-v3'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
