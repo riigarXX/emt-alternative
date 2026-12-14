@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AccountSheet } from './components/AccountSheet'
 import { Favorites } from './components/Favorites'
 import { Icon, I } from './components/Icon'
 import { Nearby, type NearbyMode } from './components/Nearby'
 import { RouteSheet } from './components/RouteSheet'
 import { Search } from './components/Search'
+import { useAuth } from './hooks/useAuth'
 import { readStack, useBackStack } from './hooks/useBackStack'
+import { useFavoritesSync } from './hooks/useFavoritesSync'
 import { useGeolocation } from './hooks/useGeolocation'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { getStops } from './lib/api'
@@ -28,6 +31,8 @@ export default function App() {
   const mapMemory = useRef<MapMemory>({}).current
   const geo = useGeolocation()
   const nav = useBackStack((stack) => { if (stack.length) setTab(stack[0].tab) })
+  const auth = useAuth()
+  const sync = useFavoritesSync(auth.user?.id ?? null, favs, setFavs)
 
   // favoritos guardados con códigos internos ("068/1"): sus líneas se rehacen con el listado
   const outdatedFavs = favs.some((f) => f.lines?.some((l) => l.includes('/')))
@@ -46,6 +51,7 @@ export default function App() {
   const openStop = layers.find((l) => l.type === 'stop')?.stop
   const peek = layers.find((l) => l.type === 'peek')?.stop
   const route = layers.find((l): l is RouteLayer => l.type === 'route')
+  const accountOpen = auth.enabled && layers.some((l) => l.type === 'account')
   const pushStop = (stop: Stop) => nav.push({ type: 'stop', tab, stop })
   const pushRoute = (r: RouteParams) => nav.push({ type: 'route', tab, ...r })
   // tocar otra parada cambia la tarjeta abierta sin apilar historial; tocar el mapa la cierra
@@ -99,7 +105,15 @@ export default function App() {
   return (
     <div className="app">
       {tab === 'favs' && (
-        <Favorites favs={favs} editing={editing} setEditing={setEditing} onRemove={removeFav} onOpenRoute={pushRoute} goSearch={() => goTab('search')} />
+        <Favorites
+          favs={favs}
+          editing={editing}
+          setEditing={setEditing}
+          onRemove={removeFav}
+          onOpenRoute={pushRoute}
+          goSearch={() => goTab('search')}
+          account={auth.enabled ? { user: auth.user, loading: auth.loading, onOpen: () => nav.push({ type: 'account', tab }) } : null}
+        />
       )}
       {tab === 'search' && (
         <Search open={openStop} onOpen={pushStop} onBack={nav.back} isFav={isFav} toggleFav={toggleFav} onOpenRoute={pushRoute} />
@@ -145,6 +159,7 @@ export default function App() {
       </nav>
 
       {route && <RouteSheet {...route} onClose={nav.back} />}
+      {accountOpen && <AccountSheet auth={auth} sync={sync} onClose={nav.back} />}
     </div>
   )
 }

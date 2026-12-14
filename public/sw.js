@@ -1,6 +1,8 @@
 // Service worker: cachea la "carcasa" de la app para que abra offline.
 // Las llamadas a la API de la EMT nunca se cachean (los tiempos son en vivo).
-const CACHE = 'bus-madrid-v3'
+// Otros orígenes (Supabase, Google, teselas del mapa) no se interceptan: el login y su
+// redirección van siempre directos a la red.
+const CACHE = 'bus-madrid-v4'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -20,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
 
-  // Navegación: red primero, caché como respaldo offline.
+  // Navegación (incluida la vuelta del login con ?code=): red primero, caché como respaldo offline.
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).catch(() => caches.match('/index.html')))
     return

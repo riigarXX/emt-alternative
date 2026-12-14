@@ -28,3 +28,31 @@ ni se exponen claves.
 ## Despliegue en Vercel
 Importa el repo en Vercel y añade las variables de entorno `EMT_CLIENT_ID` y `EMT_PASSKEY`
 (Project Settings → Environment Variables), luego redeploy.
+
+## Cuentas (opcional)
+Sin configurar nada, la app funciona igual (favoritos solo en el navegador) y no muestra nada
+de cuentas. Con Supabase + Google, el usuario puede iniciar sesión y sus favoritos se guardan
+en la nube: no se pierden al borrar los datos del navegador y se comparten entre dispositivos.
+
+1. **Proyecto Supabase**: crea uno en https://supabase.com/dashboard. Apunta la *Project URL*
+   (`https://<proyecto>.supabase.co`) y la clave *anon public* (Project Settings → API).
+2. **Base de datos**: en SQL Editor, pega y ejecuta `supabase/migrations/0001_favorites.sql`
+   (crea la tabla `public.favorites` con RLS: cada usuario solo ve y modifica su fila).
+3. **Cliente OAuth de Google**: en Google Cloud Console → APIs & Services → Credentials, crea un
+   *OAuth client ID* de tipo *Web application* (configura antes la pantalla de consentimiento si
+   te lo pide). En *Authorized redirect URIs* añade
+   `https://<proyecto>.supabase.co/auth/v1/callback`. Copia el Client ID y el Client secret.
+4. **Proveedor Google en Supabase**: Authentication → Sign In / Providers → Google → actívalo y
+   pega el Client ID y el Client secret.
+5. **URLs permitidas**: Authentication → URL Configuration:
+   - Site URL: `https://emt-alternative.vercel.app`
+   - Redirect URLs: añade `http://localhost:5173` (y, si usas previews de Vercel, su dominio).
+6. **Variables de entorno**: `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
+   - En Vercel: Project Settings → Environment Variables, para *Production* y *Preview*; después redeploy
+     (las variables `VITE_*` se incrustan al compilar).
+   - En local: añádelas a `.env.local` (ver `.env.example`) y reinicia `npm run dev`.
+
+Cómo sincroniza: `localStorage` sigue siendo la copia local (y la que se usa sin conexión). Al
+iniciar sesión se juntan los favoritos de la nube (primero, en su orden) con los locales que
+falten; después cada cambio se sube a los pocos segundos y, al volver a la app, se descargan los
+cambios hechos en otros dispositivos. Cerrar sesión no borra los favoritos del dispositivo.

@@ -19,11 +19,14 @@ export function StopView({ stop, fav, onToggleFav, onBack, onOpenRoute }: StopVi
 
   return (
     <>
-      <header className="hero">
-        <div className="hero-row stop-view-bar">
+      <div className="navbar">
+        <div className="navbar-side">
           <button autoFocus className="icon-btn" aria-label="Volver" onClick={() => { buzz(); onBack() }}>
             <Icon d={I.back} size={22} />
           </button>
+        </div>
+        <span className="navbar-title" aria-hidden="true">Tiempos</span>
+        <div className="navbar-side end">
           <div className="hero-actions">
             <button className={`icon-btn ${busy ? 'spin' : ''}`} aria-label="Actualizar" onClick={() => { buzz(); refresh() }}>
               <Icon d={I.refresh} size={20} />
@@ -33,6 +36,8 @@ export function StopView({ stop, fav, onToggleFav, onBack, onOpenRoute }: StopVi
             </button>
           </div>
         </div>
+      </div>
+      <header className="hero">
         <h1>Tiempos</h1>
         <LiveStatus states={[data[stop.id]]} busy={busy} now={now} />
       </header>

@@ -29,13 +29,18 @@ export function Search({ open, onOpen, onBack, isFav, toggleFav, onOpenRoute }: 
 
   return (
     <>
+      <div className="navbar">
+        <span className="navbar-side" />
+        <span className="navbar-title" aria-hidden="true">Buscar</span>
+        <span className="navbar-side" />
+      </div>
       <header className="hero">
         <h1>Buscar parada</h1>
         <label className="searchbox">
-          <Icon d={I.search} size={22} />
+          <Icon d={I.search} size={18} sw={2.4} />
           <input autoFocus={!q} enterKeyHint="search" inputMode="search" autoComplete="off" autoCorrect="off" placeholder="Nº de parada o nombre" value={q} onChange={(e) => setQ(e.target.value)} />
           {q && (
-            <button type="button" aria-label="Borrar búsqueda" onClick={() => setQ('')}><Icon d={I.close} size={18} /></button>
+            <button type="button" aria-label="Borrar búsqueda" onClick={() => setQ('')}><Icon d={I.close} size={11} sw={3.2} /></button>
           )}
         </label>
       </header>

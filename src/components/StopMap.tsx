@@ -12,13 +12,14 @@ const USER_ZOOM = 17
 const TAP_RADIUS_PX = 26
 
 // Los marcadores se pintan en canvas, así que sus colores no pueden venir del CSS.
-// Misma paleta que styles.css: azul de línea diurna, amarillo de favorito con borde de tinta y verde de "tú".
-const STOP: L.CircleMarkerOptions = { radius: 8, color: '#fff', weight: 2.5, fillColor: '#0a57b0', fillOpacity: 1 }
-const FAV: L.CircleMarkerOptions = { ...STOP, radius: 9, color: '#16171a', weight: 2.5, fillColor: '#ffd23f' }
-const SELECTED: L.CircleMarkerOptions = { ...STOP, radius: 12, weight: 4, fillColor: '#16171a' }
-const ME = { radius: 8, color: '#fff', weight: 3, fillColor: '#0b7a3b', fillOpacity: 1 } satisfies L.CircleMarkerOptions
+// Misma paleta que styles.css (colores de sistema iOS): parada como aro azul hueco, favorita amarilla con borde
+// oscuro, seleccionada rellena en oscuro y "tú" como el punto azul macizo con aro blanco de iOS (forma distinta a las paradas).
+const STOP: L.CircleMarkerOptions = { radius: 7, color: '#0071e3', weight: 3, fillColor: '#ffffff', fillOpacity: 1 }
+const FAV: L.CircleMarkerOptions = { ...STOP, radius: 9, color: '#1c1c1e', weight: 2.5, fillColor: '#ffcc00' }
+const SELECTED: L.CircleMarkerOptions = { ...STOP, radius: 12, color: '#ffffff', weight: 4, fillColor: '#1c1c1e' }
+const ME = { radius: 8, color: '#fff', weight: 3, fillColor: '#007aff', fillOpacity: 1 } satisfies L.CircleMarkerOptions
 
-// Teselas CARTO Voyager (gratuitas, sin clave): más limpias que las de OSM y con la misma base de datos.
+// Teselas estándar de OpenStreetMap (sin clave).
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const TILE_OPTIONS: L.TileLayerOptions = {
   maxZoom: 19,
@@ -154,7 +155,7 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
   // que la tarjeta inferior no tape la parada elegida
   useEffect(() => {
     if (isLocated(selected)) {
-      map.current?.panInside([selected.lat, selected.lon], { paddingTopLeft: [30, 50], paddingBottomRight: [30, 230] })
+      map.current?.panInside([selected.lat, selected.lon], { paddingTopLeft: [30, 50], paddingBottomRight: [30, 300] })
     }
   }, [selected?.id])
 

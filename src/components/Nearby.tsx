@@ -64,6 +64,11 @@ export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, on
 
   return (
     <>
+      <div className="navbar">
+        <span className="navbar-side" />
+        <span className="navbar-title" aria-hidden="true">Cerca de ti</span>
+        <span className="navbar-side" />
+      </div>
       <header className="hero nearby-hero">
         <h1>Cerca de ti</h1>
         <div className="segmented" role="group" aria-label="Cómo ver las paradas">

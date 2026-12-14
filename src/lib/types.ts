@@ -73,6 +73,7 @@ export type Layer =
   | { type: 'stop'; tab: Tab; stop: Stop }
   | { type: 'peek'; tab: Tab; stop: Stop }
   | ({ type: 'route'; tab: Tab } & RouteParams)
+  | { type: 'account'; tab: Tab }
 
 export interface MapMemory {
   view?: { center: [number, number]; zoom: number } | null

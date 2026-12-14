@@ -13,14 +13,14 @@ const FIT_PADDING: L.PointTuple = [48, 48]
 const FIT_MAX_ZOOM = 17
 
 // Polilíneas y paradas se pintan en SVG/canvas: sus colores no pueden venir del CSS.
-// Misma paleta que styles.css: azul de línea diurna (--day), tinta (--ink) y gris de lo ya recorrido.
-const ROUTE_LINE: L.PolylineOptions = { color: '#0a57b0', weight: 4, opacity: 0.3, interactive: false, lineCap: 'round', lineJoin: 'round' }
-const AHEAD_LINE: L.PolylineOptions = { color: '#0a57b0', weight: 6, opacity: 0.95, interactive: false, lineCap: 'round', lineJoin: 'round' }
-const STOP_DOT: L.CircleMarkerOptions = { radius: 5, color: '#0a57b0', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false }
-const PASSED_DOT: L.CircleMarkerOptions = { ...STOP_DOT, color: '#9a9ca3' }
-const USER_DOT: L.CircleMarkerOptions = { radius: 9, color: '#fff', weight: 3, fillColor: '#16171a', fillOpacity: 1, interactive: false }
+// Misma paleta que styles.css: azul de sistema iOS (--accent), etiqueta oscura (--map-ink) y gris de lo ya recorrido.
+const ROUTE_LINE: L.PolylineOptions = { color: '#007aff', weight: 4, opacity: 0.28, interactive: false, lineCap: 'round', lineJoin: 'round' }
+const AHEAD_LINE: L.PolylineOptions = { color: '#007aff', weight: 6, opacity: 0.95, interactive: false, lineCap: 'round', lineJoin: 'round' }
+const STOP_DOT: L.CircleMarkerOptions = { radius: 5, color: '#007aff', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false }
+const PASSED_DOT: L.CircleMarkerOptions = { ...STOP_DOT, color: '#aeaeb2' }
+const USER_DOT: L.CircleMarkerOptions = { radius: 9, color: '#fff', weight: 3, fillColor: '#1c1c1e', fillOpacity: 1, interactive: false }
 
-// Teselas CARTO Voyager (gratuitas, sin clave): más limpias que las de OSM y con la misma base de datos.
+// Teselas estándar de OpenStreetMap (sin clave).
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const TILE_OPTIONS: L.TileLayerOptions = {
   maxZoom: 19,
