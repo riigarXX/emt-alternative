@@ -746,3 +746,7 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
     .navbar-title { animation-range: 36px 64px !important; }
   }
 }
+
+/* enlace a la política de privacidad, al pie de la hoja de cuenta */
+.account-privacy { display: block; margin: 18px auto 4px; width: fit-content; padding: 12px; font-size: 13px; color: var(--accent-text); text-decoration: none; }
+.account-privacy:active { opacity: .6; }

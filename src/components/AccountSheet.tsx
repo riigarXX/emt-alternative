@@ -125,6 +125,7 @@ export function AccountSheet({ auth, sync, onClose }: Props) {
               </button>
             </>
           )}
+          <a className="account-privacy" href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>
         </div>
       </div>
     </div>
