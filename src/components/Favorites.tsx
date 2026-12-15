@@ -6,10 +6,12 @@ import { cleanAlias, MAX_ALIAS } from '../lib/favorites'
 import { buzz } from '../lib/format'
 import type { Fav, RouteParams } from '../lib/types'
 import { Avatar } from './AccountSheet'
+import { AlertPicker } from './AlertPicker'
 import { Icon, I } from './Icon'
 import { LineChip } from './LineChip'
 import { LiveStatus } from './LiveStatus'
 import { StopCard } from './StopCard'
+import type { StopTools } from './StopView'
 
 export type FavPatch = Partial<Pick<Fav, 'alias' | 'onlyLines'>>
 
@@ -29,11 +31,14 @@ interface Props {
   onOpenRoute: (r: RouteParams) => void
   goSearch: () => void
   account: AccountEntry | null
+  tools: StopTools
 }
 
-export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account }: Props) {
+export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account, tools }: Props) {
   const { data, busy, now, refresh } = useArrivals(favs)
   const [nudgeDismissed, setNudgeDismissed] = useLocalStorage('bus.cloudNudge.dismissed', false)
+  // un solo selector de aviso abierto a la vez; en modo edición no se muestra
+  const [picking, setPicking] = useState<string | null>(null)
   const showNudge = Boolean(account && !account.loading && !account.user && favs.length > 0 && !nudgeDismissed)
 
   return (
@@ -88,20 +93,37 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
             <button className="primary" onClick={goSearch}><Icon d={I.search} size={20} /> Buscar parada</button>
           </div>
         ) : (
-          favs.map((f) => (
-            <StopCard
-              key={f.id}
-              stop={f}
-              alias={f.alias}
-              onlyLines={f.onlyLines}
-              state={data[f.id]}
-              now={now}
-              editing={editing}
-              onRemove={() => onRemove(f.id)}
-              onOpenRoute={onOpenRoute}
-              editor={<FavEditor fav={f} onUpdate={(patch) => onUpdate(f.id, patch)} />}
-            />
-          ))
+          favs.map((f) => {
+            const open = !editing && picking === f.id
+            const active = tools.alert?.stopId === f.id
+            return (
+              <StopCard
+                key={f.id}
+                stop={f}
+                alias={f.alias}
+                onlyLines={f.onlyLines}
+                state={data[f.id]}
+                now={now}
+                editing={editing}
+                onRemove={() => onRemove(f.id)}
+                onOpenRoute={onOpenRoute}
+                editor={<FavEditor fav={f} onUpdate={(patch) => onUpdate(f.id, patch)} />}
+                actions={
+                  <button
+                    className={`icon-btn card-bell ${active || open ? 'on' : ''}`}
+                    aria-label={`Avísame cuando llegue a ${f.alias || f.name || `la parada ${f.id}`}`}
+                    aria-expanded={open}
+                    onClick={() => { buzz(); setPicking(open ? null : f.id) }}
+                  >
+                    <Icon d={I.bell} size={20} fill={active} />
+                  </button>
+                }
+                panel={open && (
+                  <AlertPicker stop={f} live={data[f.id]?.lines} tools={tools} onlyLines={f.onlyLines} onClose={() => setPicking(null)} inCard />
+                )}
+              />
+            )
+          })
         )}
       </main>
     </>

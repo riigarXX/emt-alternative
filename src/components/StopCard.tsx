@@ -18,9 +18,12 @@ interface Props {
   alias?: string
   onlyLines?: string[]
   editor?: ReactNode
+  // fuera del modo edición: botones junto al título y un panel desplegable bajo la cabecera
+  actions?: ReactNode
+  panel?: ReactNode
 }
 
-export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, editor }: Props) {
+export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, editor, actions, panel }: Props) {
   const [showAll, setShowAll] = useState(false)
   const loaded = state?.lines ? state : null
   const lines = loaded?.lines
@@ -37,13 +40,14 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
           <h3>{alias || stop.name}</h3>
           {alias && stop.name && <span className="card-subtitle">{stop.name}</span>}
         </div>
+        {!editing && actions}
         {editing && (
           <button className="del" aria-label={`Borrar ${alias || stop.name}`} onClick={onRemove}>
             <Icon d={I.trash} size={20} />
           </button>
         )}
       </div>
-      {editing && editor}
+      {editing ? editor : panel}
 
       {!state && <div className="skeleton" />}
       {state?.error && !lines && <p className="err">No se pudo cargar: {state.error}</p>}

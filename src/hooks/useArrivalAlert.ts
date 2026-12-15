@@ -11,8 +11,9 @@ export type AlertOutcome = { type: 'fired'; alert: ArrivalAlert; message: string
 /*
  * Vigila el aviso de llegada activo desde App, abra o no la parada. Pide sus propios tiempos (aunque
  * la vista de la parada esté pidiendo los mismos) y también en segundo plano, a diferencia de
- * useArrivals. Ojo: no hay servidor de push, así que solo funciona mientras la app sigue viva; si el
- * sistema la congela o la cierra (habitual en móvil con la pantalla apagada), el aviso llega tarde o no llega.
+ * useArrivals. Solo funciona mientras la app sigue viva; con la app congelada o cerrada el aviso llega
+ * por Web Push si se pudo registrar en el servidor (lib/push.ts). Si saltan ambos, la notificación
+ * comparte `tag` y se sustituye en vez de duplicarse.
  */
 export function useArrivalAlert(alert: ArrivalAlert | null, onDone: (o: AlertOutcome) => void) {
   const done = useRef(onDone)

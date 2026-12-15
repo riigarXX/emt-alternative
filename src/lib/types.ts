@@ -39,6 +39,7 @@ export interface ArrivalAlert {
   line: string
   minutes: number
   at: number
+  push?: boolean // registrado en el servidor de avisos: llega también con la app cerrada
 }
 
 export type LocatedStop = Stop & LatLon

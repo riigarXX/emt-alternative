@@ -68,3 +68,49 @@ mientras está visible (`auth_relay_take`), lo recoge y lo canjea con el *code v
 solo ella tiene. Si la página se abre en el mismo almacenamiento que la app, redirige a `/?code=`
 y sigue el flujo normal. Los codes caducan a los 10 minutos. En una pestaña normal del navegador
 el login no cambia.
+
+## Avisos en segundo plano (Web Push)
+El botón *Avísame* de una parada vigila los tiempos desde la propia app, lo que solo funciona
+mientras está abierta. Con Supabase configurado, además se registra el aviso en el servidor y
+llega como notificación push aunque la app esté en segundo plano o cerrada:
+
+- La app se suscribe a push con la clave pública VAPID (`src/lib/push.ts`, se puede cambiar con
+  `VITE_VAPID_PUBLIC_KEY`; vacía desactiva esta parte) y guarda el aviso con la función
+  `push_alert_set` (tabla `public.push_alerts`, uno por dispositivo, caduca a los 60 minutos).
+- Un cron de Postgres (`pg_cron` + `pg_net`) llama cada 30 s, solo si hay avisos activos, a la
+  Edge Function `push-alerts`, que pide los tiempos al proxy público (`/api/emt/...`) una vez por
+  parada y envía el push cuando el bus está a los minutos pedidos. El service worker
+  (`public/sw.js`) muestra la notificación.
+- Si algo falla (navegador sin push, permiso denegado, Supabase caído…), queda el aviso dentro
+  de la app como hasta ahora. En iPhone el push solo existe con la app instalada en la pantalla
+  de inicio (iOS 16.4 o posterior).
+
+Puesta en marcha (una vez, desde el Dashboard de Supabase; no hace falta la CLI):
+
+1. **Extensiones**: Database → Extensions → activa `pg_cron` y `pg_net`.
+2. **Claves VAPID**: genera un par con `npx web-push generate-vapid-keys`. La pública es la de
+   `src/lib/push.ts` (o la que pongas en `VITE_VAPID_PUBLIC_KEY`); la privada **no se guarda en
+   el repo**, solo como secreto de la función.
+3. **Edge Function**: Edge Functions → *Deploy a new function* → *Via Editor*, con nombre
+   `push-alerts`; pega el contenido de `supabase/functions/push-alerts/index.ts` y despliega.
+   En los ajustes de la función desactiva **Verify JWT** (la protege la cabecera
+   `x-cron-secret`).
+4. **Secretos de la función** (Edge Functions → Secrets):
+   - `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`: el par del paso 2.
+   - `VAPID_SUBJECT`: `mailto:` con un correo de contacto.
+   - `CRON_SECRET`: una cadena aleatoria larga (por ejemplo `openssl rand -hex 32`).
+   - `EMT_PROXY_URL` (opcional): por defecto `https://emt-alternative.vercel.app`.
+   `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` los pone Supabase.
+5. **Vault**: en SQL Editor, guarda la URL de la función y el mismo valor de `CRON_SECRET`:
+   ```sql
+   select vault.create_secret('https://<proyecto>.supabase.co/functions/v1/push-alerts', 'push_alerts_url');
+   select vault.create_secret('<el mismo valor que CRON_SECRET>', 'push_alerts_secret');
+   ```
+6. **Base de datos y cron**: en SQL Editor, pega y ejecuta
+   `supabase/migrations/0003_push_alerts.sql` (tabla, funciones y el cron `push-alerts`; se puede
+   volver a ejecutar sin duplicar el cron).
+
+Para comprobarlo: `select * from cron.job_run_details order by start_time desc limit 10;` muestra
+las ejecuciones del cron y `select * from net._http_response order by created desc limit 10;` las
+respuestas de la función (un JSON con avisos, paradas, enviados y fallidos). Para pararlo:
+`select cron.unschedule('push-alerts');`.

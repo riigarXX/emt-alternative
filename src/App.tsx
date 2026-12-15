@@ -16,6 +16,7 @@ import { askNotificationPermission, isStopId, parseAlert } from './lib/alerts'
 import { getStops } from './lib/api'
 import { buzz } from './lib/format'
 import { cleanLaunchParams, readLaunch, shareStop } from './lib/launch'
+import { cancelPushAlert, registerPushAlert, takeFiredMark } from './lib/push'
 import type { ArrivalAlert, Fav, Layer, MapMemory, RouteParams, Stop, Tab } from './lib/types'
 
 type RouteLayer = Extract<Layer, { type: 'route' }>
@@ -156,25 +157,58 @@ export default function App() {
   alertRef.current = alert
   useArrivalAlert(alert, (o: AlertOutcome) => {
     setStoredAlert(null)
+    cancelPushAlert()
     showToast({ msg: o.type === 'fired' ? o.message : `El aviso de la línea ${o.alert.line} ha caducado` })
   })
+
+  // Aviso entregado por Web Push: el service worker deja una marca y, si la app está abierta, avisa.
+  // Con la app cerrada, la marca se lee al volver a abrirla para no repetir el aviso.
+  useEffect(() => {
+    const check = async () => {
+      const mark = await takeFiredMark()
+      const a = alertRef.current
+      if (!mark || !a || mark.stop !== a.stopId || mark.line !== a.line || mark.t < a.at) return
+      setStoredAlert((cur) => (parseAlert(cur)?.at === a.at ? null : cur))
+      showToast({ msg: mark.title || `El ${a.line} está llegando` })
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') void check() }
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: unknown } | null)?.type === 'alert-fired') void check()
+    }
+    void check()
+    document.addEventListener('visibilitychange', onVisible)
+    navigator.serviceWorker?.addEventListener('message', onMessage)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      navigator.serviceWorker?.removeEventListener('message', onMessage)
+    }
+  }, [])
+
   const setAlertFor = (stop: Stop, line: string, minutes: number) => {
     buzz()
     // se pide el permiso aquí, dentro del toque: fuera de un gesto el navegador lo ignora
     const permission = askNotificationPermission()
     const next: ArrivalAlert = { stopId: stop.id, stopName: stop.name, line, minutes, at: Date.now() }
     setStoredAlert(next)
-    void permission.then((p) => {
+    void permission.then(async (p) => {
       if (alertRef.current?.at !== next.at) return // ya saltó o se canceló
-      showToast({
-        msg: p === 'granted'
-          ? `Te avisaremos cuando el ${line} esté a ${minutes} min o menos`
-          : `Te avisaremos dentro de la app cuando el ${line} esté a ${minutes} min (notificaciones desactivadas)`,
-      })
+      if (p !== 'granted') {
+        cancelPushAlert() // el aviso anterior de este dispositivo ya no vale
+        showToast({ msg: `Te avisaremos dentro de la app cuando el ${line} esté a ${minutes} min (notificaciones desactivadas)` })
+        return
+      }
+      showToast({ msg: `Te avisaremos cuando el ${line} esté a ${minutes} min o menos` })
+      const background = await registerPushAlert(next)
+      // si entretanto se canceló o se puso otro, las operaciones en cola posteriores ya mandan
+      if (alertRef.current?.at !== next.at) return
+      // sin registro, el servidor podría conservar el aviso anterior de este dispositivo
+      if (!background) return cancelPushAlert()
+      setStoredAlert((cur) => (parseAlert(cur)?.at === next.at ? { ...next, push: true } : cur))
     })
   }
   const cancelAlert = () => {
     buzz()
+    cancelPushAlert()
     setStoredAlert(null)
     showToast({ msg: 'Aviso cancelado' })
   }
@@ -199,6 +233,7 @@ export default function App() {
           onOpenRoute={pushRoute}
           goSearch={() => goTab('search')}
           account={auth.enabled ? { user: auth.user, loading: auth.loading, onOpen: () => nav.push({ type: 'account', tab }) } : null}
+          tools={tools}
         />
       )}
       {tab === 'search' && (

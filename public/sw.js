@@ -2,7 +2,9 @@
 // Las llamadas a la API de la EMT nunca se cachean (los tiempos son en vivo).
 // Otros orígenes (Supabase, Google, teselas del mapa) no se interceptan: el login y su
 // redirección van siempre directos a la red.
-const CACHE = 'bus-madrid-v6'
+const CACHE = 'bus-madrid-v7'
+// Estado del aviso de llegada (ver push más abajo): no es caché de la app y sobrevive a los cambios de versión.
+const ALERT_STATE = 'bus-alert-state'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -12,7 +14,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ALERT_STATE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   )
 })
@@ -56,4 +58,39 @@ self.addEventListener('notificationclick', (e) => {
       return client.focus()
     })
   )
+})
+
+// Aviso de llegada enviado por el servidor (Web Push, ver supabase/functions/push-alerts). Usa el
+// mismo tag que el aviso de la app: si saltan los dos, la notificación se sustituye sin repetirse.
+// La marca en ALERT_STATE permite a la app saber, aunque estuviera cerrada, que el aviso ya llegó.
+self.addEventListener('push', (e) => {
+  let d = {}
+  try {
+    d = (e.data && e.data.json()) || {}
+  } catch (_) {
+    d = {}
+  }
+  const title = typeof d.title === 'string' && d.title ? d.title.slice(0, 120) : 'Tu autobús está llegando'
+  const body = typeof d.body === 'string' ? d.body.slice(0, 200) : ''
+  const stop = typeof d.stop === 'string' && /^\d{1,6}$/.test(d.stop) ? d.stop : null
+  const line = typeof d.line === 'string' ? d.line.slice(0, 10) : ''
+  const mark = stop && line
+    ? caches.open(ALERT_STATE)
+        .then((c) => c.put('/__alert-fired', new Response(JSON.stringify({ stop, line, title, t: Date.now() }), {
+          headers: { 'Content-Type': 'application/json' },
+        })))
+        .catch(() => {})
+    : Promise.resolve()
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(title, {
+      body,
+      icon: '/icon-192.png',
+      tag: 'bus-alert',
+      renotify: false,
+      data: { stop },
+      vibrate: [200, 100, 200, 100, 300],
+    }),
+    mark.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then((list) => list.forEach((c) => c.postMessage({ type: 'alert-fired', stop, line }))),
+  ]))
 })

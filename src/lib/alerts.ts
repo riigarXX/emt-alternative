@@ -10,11 +10,11 @@ export const isStopId = (v: unknown): v is string => typeof v === 'string' && /^
 // localStorage puede venir de otra versión o estar manipulado: solo se acepta un aviso bien formado.
 export function parseAlert(raw: unknown): ArrivalAlert | null {
   if (!raw || typeof raw !== 'object') return null
-  const { stopId, stopName, line, minutes, at } = raw as Record<string, unknown>
+  const { stopId, stopName, line, minutes, at, push } = raw as Record<string, unknown>
   if (!isStopId(stopId) || typeof line !== 'string' || !line) return null
   if (typeof minutes !== 'number' || !(ALERT_MINUTES as readonly number[]).includes(minutes)) return null
   if (typeof at !== 'number' || !Number.isFinite(at)) return null
-  return { stopId, stopName: typeof stopName === 'string' ? stopName : '', line, minutes, at }
+  return { stopId, stopName: typeof stopName === 'string' ? stopName : '', line, minutes, at, push: push === true }
 }
 
 export const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window
