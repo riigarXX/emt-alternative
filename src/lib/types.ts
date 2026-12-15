@@ -26,6 +26,21 @@ export interface Stop {
   lon?: number
 }
 
+// Favorito guardado: además de la parada, un nombre propio y las líneas que interesan.
+export interface Fav extends Stop {
+  alias?: string
+  onlyLines?: string[]
+}
+
+// Aviso de llegada: una línea en una parada, a `minutes` o menos. `at` es cuándo se creó.
+export interface ArrivalAlert {
+  stopId: string
+  stopName: string
+  line: string
+  minutes: number
+  at: number
+}
+
 export type LocatedStop = Stop & LatLon
 export type StopWithDist = LocatedStop & { dist: number }
 

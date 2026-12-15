@@ -2,7 +2,7 @@
 // Las llamadas a la API de la EMT nunca se cachean (los tiempos son en vivo).
 // Otros orígenes (Supabase, Google, teselas del mapa) no se interceptan: el login y su
 // redirección van siempre directos a la red.
-const CACHE = 'bus-madrid-v5'
+const CACHE = 'bus-madrid-v6'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -37,6 +37,23 @@ self.addEventListener('fetch', (e) => {
         return res
       }).catch(() => hit)
       return hit || net
+    })
+  )
+})
+
+// Aviso de llegada: al pulsar la notificación se abre la parada. Si la app ya está abierta se le
+// pide que la abra (sin recargar ni perder su pila de pantallas); si no, se abre en /?stop=<id>.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const raw = e.notification.data && e.notification.data.stop
+  const stop = typeof raw === 'string' && /^\d{1,6}$/.test(raw) ? raw : null
+  const url = stop ? '/?stop=' + stop : '/'
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const client = list.find((c) => new URL(c.url).origin === location.origin)
+      if (!client) return self.clients.openWindow(url)
+      if (stop) client.postMessage({ type: 'open-stop', stop })
+      return client.focus()
     })
   )
 })

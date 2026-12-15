@@ -26,4 +26,4 @@ export const ago = (t: number, now: number) => {
   return s < 5 ? 'ahora mismo' : s < 60 ? `hace ${s} s` : `hace ${Math.round(s / 60)} min`
 }
 
-export const buzz = (ms = 12) => navigator.vibrate?.(ms)
+export const buzz = (pattern: number | number[] = 12) => navigator.vibrate?.(pattern)

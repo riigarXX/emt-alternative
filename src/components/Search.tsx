@@ -5,7 +5,7 @@ import { searchStops } from '../lib/api'
 import type { RouteParams, Stop } from '../lib/types'
 import { Icon, I } from './Icon'
 import { StopRow, StopsError } from './StopRow'
-import { StopView } from './StopView'
+import { StopView, type StopTools } from './StopView'
 
 interface Props {
   open: Stop | undefined
@@ -14,17 +14,18 @@ interface Props {
   isFav: (id: string) => boolean
   toggleFav: (s: Stop) => void
   onOpenRoute: (r: RouteParams) => void
+  tools: StopTools
 }
 
 /* ---------- Buscador ---------- */
-export function Search({ open, onOpen, onBack, isFav, toggleFav, onOpenRoute }: Props) {
+export function Search({ open, onOpen, onBack, isFav, toggleFav, onOpenRoute, tools }: Props) {
   const [q, setQ] = useState('')
   const { stops, err, retry } = useStops()
   const results = useMemo(() => (stops ? searchStops(stops, q) : []), [stops, q])
   const openStop = useStopReturn(open, onOpen)
 
   if (open) {
-    return <StopView stop={open} fav={isFav(open.id)} onToggleFav={() => toggleFav(open)} onBack={onBack} onOpenRoute={onOpenRoute} />
+    return <StopView stop={open} fav={isFav(open.id)} onToggleFav={() => toggleFav(open)} onBack={onBack} onOpenRoute={onOpenRoute} tools={tools} />
   }
 
   return (

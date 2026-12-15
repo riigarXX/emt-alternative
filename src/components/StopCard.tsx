@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import { buzz, fmtDist, fmtEta, ago } from '../lib/format'
 import { liveEta, MAX_EXTRAPOLATE_MS, NO_ETA } from '../lib/logic'
 import type { ArrivalState, RouteParams, Stop } from '../lib/types'
@@ -13,26 +14,36 @@ interface Props {
   editing?: boolean
   onRemove?: () => void
   onOpenRoute: (r: RouteParams) => void
+  // favoritos: nombre propio, líneas a mostrar y el editor de ambos (en modo edición)
+  alias?: string
+  onlyLines?: string[]
+  editor?: ReactNode
 }
 
-export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute }: Props) {
+export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, editor }: Props) {
+  const [showAll, setShowAll] = useState(false)
   const loaded = state?.lines ? state : null
   const lines = loaded?.lines
-  const keys = lines ? Object.keys(lines).sort((a, b) => lines[a][0].eta - lines[b][0].eta) : []
+  const allKeys = lines ? Object.keys(lines).sort((a, b) => lines[a][0].eta - lines[b][0].eta) : []
+  const filtering = Boolean(onlyLines?.length) && !showAll
+  const keys = filtering ? allKeys.filter((l) => onlyLines?.includes(l)) : allKeys
+  const hidden = allKeys.length - keys.length
   const stale = Boolean(loaded && (loaded.error || now - loaded.t > MAX_EXTRAPOLATE_MS))
   return (
     <section className={`card ${editing ? 'editing' : ''} ${stale ? 'is-stale' : ''}`}>
       <div className="card-head">
         <div className="card-title">
           <span className="stopno"><Icon d={I.pin} size={13} sw={2.4} /> {stop.id}</span>
-          <h3>{stop.name}</h3>
+          <h3>{alias || stop.name}</h3>
+          {alias && stop.name && <span className="card-subtitle">{stop.name}</span>}
         </div>
         {editing && (
-          <button className="del" aria-label={`Borrar ${stop.name}`} onClick={onRemove}>
+          <button className="del" aria-label={`Borrar ${alias || stop.name}`} onClick={onRemove}>
             <Icon d={I.trash} size={20} />
           </button>
         )}
       </div>
+      {editing && editor}
 
       {!state && <div className="skeleton" />}
       {state?.error && !lines && <p className="err">No se pudo cargar: {state.error}</p>}
@@ -41,7 +52,7 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute }: P
           {loaded.error ? `No se pudo actualizar. Datos de ${ago(loaded.t, now)}.` : `Datos de ${ago(loaded.t, now)}. Actualizando…`}
         </p>
       )}
-      {lines && !keys.length && <p className="muted pad">Sin autobuses próximos en esta parada.</p>}
+      {lines && !keys.length && <p className="muted pad">{hidden ? 'Sin autobuses próximos de tus líneas.' : 'Sin autobuses próximos en esta parada.'}</p>}
 
       {loaded && keys.map((line) => {
         const [a, b] = loaded.lines[line]
@@ -65,6 +76,11 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute }: P
           </button>
         )
       })}
+      {onlyLines?.length && (showAll || hidden > 0) ? (
+        <button className="lines-toggle" aria-expanded={showAll} onClick={() => { buzz(); setShowAll(!showAll) }}>
+          {showAll ? 'Ver solo mis líneas' : `Ver todas (${hidden} más)`}
+        </button>
+      ) : null}
     </section>
   )
 }

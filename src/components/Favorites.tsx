@@ -1,12 +1,17 @@
+import { useState } from 'react'
 import { useArrivals } from '../hooks/useArrivals'
 import type { AuthUser } from '../hooks/useAuth'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { cleanAlias, MAX_ALIAS } from '../lib/favorites'
 import { buzz } from '../lib/format'
-import type { RouteParams, Stop } from '../lib/types'
+import type { Fav, RouteParams } from '../lib/types'
 import { Avatar } from './AccountSheet'
 import { Icon, I } from './Icon'
+import { LineChip } from './LineChip'
 import { LiveStatus } from './LiveStatus'
 import { StopCard } from './StopCard'
+
+export type FavPatch = Partial<Pick<Fav, 'alias' | 'onlyLines'>>
 
 // null si las cuentas no están configuradas: entonces no se muestra nada de esto
 export interface AccountEntry {
@@ -16,16 +21,17 @@ export interface AccountEntry {
 }
 
 interface Props {
-  favs: Stop[]
+  favs: Fav[]
   editing: boolean
   setEditing: (v: boolean) => void
   onRemove: (id: string) => void
+  onUpdate: (id: string, patch: FavPatch) => void
   onOpenRoute: (r: RouteParams) => void
   goSearch: () => void
   account: AccountEntry | null
 }
 
-export function Favorites({ favs, editing, setEditing, onRemove, onOpenRoute, goSearch, account }: Props) {
+export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account }: Props) {
   const { data, busy, now, refresh } = useArrivals(favs)
   const [nudgeDismissed, setNudgeDismissed] = useLocalStorage('bus.cloudNudge.dismissed', false)
   const showNudge = Boolean(account && !account.loading && !account.user && favs.length > 0 && !nudgeDismissed)
@@ -83,10 +89,69 @@ export function Favorites({ favs, editing, setEditing, onRemove, onOpenRoute, go
           </div>
         ) : (
           favs.map((f) => (
-            <StopCard key={f.id} stop={f} state={data[f.id]} now={now} editing={editing} onRemove={() => onRemove(f.id)} onOpenRoute={onOpenRoute} />
+            <StopCard
+              key={f.id}
+              stop={f}
+              alias={f.alias}
+              onlyLines={f.onlyLines}
+              state={data[f.id]}
+              now={now}
+              editing={editing}
+              onRemove={() => onRemove(f.id)}
+              onOpenRoute={onOpenRoute}
+              editor={<FavEditor fav={f} onUpdate={(patch) => onUpdate(f.id, patch)} />}
+            />
           ))
         )}
       </main>
     </>
+  )
+}
+
+/* ---------- Edición de un favorito: nombre propio y líneas a mostrar ---------- */
+function FavEditor({ fav, onUpdate }: { fav: Fav; onUpdate: (patch: FavPatch) => void }) {
+  const [alias, setAlias] = useState(fav.alias ?? '')
+  const only = fav.onlyLines ?? []
+  // se guarda al salir del campo: así no se sube a la nube una versión por cada tecla
+  const commit = () => {
+    const next = cleanAlias(alias)
+    setAlias(next ?? '')
+    if (next !== fav.alias) onUpdate({ alias: next })
+  }
+  const toggleLine = (line: string) => {
+    buzz()
+    const next = only.includes(line) ? only.filter((l) => l !== line) : [...only, line]
+    onUpdate({ onlyLines: next.length ? next : undefined })
+  }
+
+  return (
+    <div className="fav-edit">
+      <label className="fav-alias">
+        <span>Nombre</span>
+        <input
+          type="text"
+          value={alias}
+          maxLength={MAX_ALIAS}
+          placeholder={fav.name || `Parada ${fav.id}`}
+          enterKeyHint="done"
+          onChange={(e) => setAlias(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+        />
+      </label>
+      {fav.lines.length > 0 && (
+        <div className="fav-lines" role="group" aria-label="Líneas a mostrar">
+          <span>{only.length ? 'Solo estas líneas' : 'Todas las líneas'}</span>
+          {fav.lines.map((line) => {
+            const on = only.includes(line)
+            return (
+              <button key={line} className={`line-toggle ${on ? 'on' : ''}`} aria-pressed={on} aria-label={`Línea ${line}`} onClick={() => toggleLine(line)}>
+                <LineChip line={line} small />
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }

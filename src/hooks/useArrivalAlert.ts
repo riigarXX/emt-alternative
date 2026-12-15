@@ -1,0 +1,68 @@
+import { useEffect, useRef } from 'react'
+import { ALERT_BUZZ, ALERT_TTL_MS, showAlertNotification } from '../lib/alerts'
+import { getArrivals } from '../lib/api'
+import { buzz } from '../lib/format'
+import { NO_ETA } from '../lib/logic'
+import type { ArrivalAlert } from '../lib/types'
+import { REFRESH_MS } from './useArrivals'
+
+export type AlertOutcome = { type: 'fired'; alert: ArrivalAlert; message: string } | { type: 'expired'; alert: ArrivalAlert }
+
+/*
+ * Vigila el aviso de llegada activo desde App, abra o no la parada. Pide sus propios tiempos (aunque
+ * la vista de la parada esté pidiendo los mismos) y también en segundo plano, a diferencia de
+ * useArrivals. Ojo: no hay servidor de push, así que solo funciona mientras la app sigue viva; si el
+ * sistema la congela o la cierra (habitual en móvil con la pantalla apagada), el aviso llega tarde o no llega.
+ */
+export function useArrivalAlert(alert: ArrivalAlert | null, onDone: (o: AlertOutcome) => void) {
+  const done = useRef(onDone)
+  done.current = onDone
+
+  useEffect(() => {
+    if (!alert) return
+    let alive = true
+    let busy = false
+    const finish = (o: AlertOutcome) => {
+      if (!alive) return
+      alive = false
+      done.current(o)
+    }
+
+    const left = alert.at + ALERT_TTL_MS - Date.now()
+    if (left <= 0) {
+      finish({ type: 'expired', alert })
+      return
+    }
+
+    const check = async () => {
+      if (!alive || busy) return
+      busy = true
+      try {
+        const next = (await getArrivals(alert.stopId))[alert.line]?.[0]
+        if (!alive || !next || !Number.isFinite(next.eta) || next.eta >= NO_ETA || next.eta > alert.minutes * 60) return
+        const mins = Math.round(next.eta / 60)
+        const message = mins < 1 ? `El ${alert.line} está llegando` : `El ${alert.line} llega en ${mins} min`
+        const where = alert.stopName ? `${alert.stopName} (${alert.stopId})` : `Parada ${alert.stopId}`
+        buzz(ALERT_BUZZ)
+        void showAlertNotification(message, where, alert.stopId)
+        finish({ type: 'fired', alert, message })
+      } catch {
+        // sin red o la EMT no responde: se reintenta en el siguiente ciclo
+      } finally {
+        busy = false
+      }
+    }
+
+    void check()
+    const timer = setInterval(() => void check(), REFRESH_MS)
+    const expire = setTimeout(() => finish({ type: 'expired', alert }), left)
+    const onVisible = () => { if (document.visibilityState === 'visible') void check() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      alive = false
+      clearInterval(timer)
+      clearTimeout(expire)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [alert])
+}

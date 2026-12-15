@@ -10,7 +10,7 @@ import type { GeoStatus, LatLon, MapMemory, RouteParams, Stop } from '../lib/typ
 import { Icon, I } from './Icon'
 import { MapBoundary } from './MapBoundary'
 import { StarButton, StopLines, StopNumber, StopRow, StopsError } from './StopRow'
-import { StopView } from './StopView'
+import { StopView, type StopTools } from './StopView'
 
 const StopMap = lazy(() => import('./StopMap'))
 
@@ -29,12 +29,13 @@ interface Props {
   isFav: (id: string) => boolean
   toggleFav: (s: Stop) => void
   onOpenRoute: (r: RouteParams) => void
+  tools: StopTools
 }
 
 const MODES: [NearbyMode, string, string][] = [['map', 'Mapa', I.map], ['list', 'Lista', I.pin]]
 
 /* ---------- Cercanas: mapa y lista ---------- */
-export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, onOpen, onBack, isFav, toggleFav, onOpenRoute }: Props) {
+export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, onOpen, onBack, isFav, toggleFav, onOpenRoute, tools }: Props) {
   const { stops, err, retry } = useStops()
   const { pos, status, request } = geo
   const visible = useVisible()
@@ -50,7 +51,7 @@ export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, on
   }, [visible, request])
 
   if (open) {
-    return <StopView stop={open} fav={isFav(open.id)} onToggleFav={() => toggleFav(open)} onBack={onBack} onOpenRoute={onOpenRoute} />
+    return <StopView stop={open} fav={isFav(open.id)} onToggleFav={() => toggleFav(open)} onBack={onBack} onOpenRoute={onOpenRoute} tools={tools} />
   }
 
   const recenter = async () => {

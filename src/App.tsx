@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccountSheet } from './components/AccountSheet'
-import { Favorites } from './components/Favorites'
+import { Favorites, type FavPatch } from './components/Favorites'
 import { Icon, I } from './components/Icon'
 import { Nearby, type NearbyMode } from './components/Nearby'
 import { RouteSheet } from './components/RouteSheet'
 import { Search } from './components/Search'
+import type { StopTools } from './components/StopView'
+import { useArrivalAlert, type AlertOutcome } from './hooks/useArrivalAlert'
 import { useAuth } from './hooks/useAuth'
 import { readStack, useBackStack } from './hooks/useBackStack'
 import { useFavoritesSync } from './hooks/useFavoritesSync'
 import { useGeolocation } from './hooks/useGeolocation'
 import { useLocalStorage } from './hooks/useLocalStorage'
+import { askNotificationPermission, isStopId, parseAlert } from './lib/alerts'
 import { getStops } from './lib/api'
 import { buzz } from './lib/format'
-import type { Layer, MapMemory, RouteParams, Stop, Tab } from './lib/types'
+import { cleanLaunchParams, readLaunch, shareStop } from './lib/launch'
+import type { ArrivalAlert, Fav, Layer, MapMemory, RouteParams, Stop, Tab } from './lib/types'
 
 type RouteLayer = Extract<Layer, { type: 'route' }>
 
@@ -22,8 +26,10 @@ interface Toast {
 }
 
 export default function App() {
-  const [favs, setFavs] = useLocalStorage<Stop[]>('bus.favs', [])
-  const [tab, setTab] = useState<Tab>(() => readStack()[0]?.tab || 'favs')
+  const [favs, setFavs] = useLocalStorage<Fav[]>('bus.favs', [])
+  const [launch] = useState(readLaunch)
+  // una parada enlazada se abre en Buscar, que es donde se pinta la vista de parada
+  const [tab, setTab] = useState<Tab>(() => (launch.stop ? 'search' : launch.tab || readStack()[0]?.tab || 'favs'))
   const [editing, setEditing] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout>>()
@@ -101,6 +107,85 @@ export default function App() {
       },
     })
   }
+  const updateFav = (id: string, patch: FavPatch) => setFavs((fs) => fs.map((f) => (f.id === id ? { ...f, ...patch } : f)))
+
+  /* ---------- abrir una parada por número (enlace compartido o notificación) ---------- */
+  const favsRef = useRef(favs)
+  favsRef.current = favs
+  const openStopById = async (id: string) => {
+    const stack = readStack()
+    const top = stack[stack.length - 1]
+    if (top?.type === 'stop' && top.stop.id === id) return
+    let stop: Stop | undefined = favsRef.current.find((f) => f.id === id)
+    if (!stop) {
+      const list = await getStops().catch(() => null)
+      stop = list ? list.find((s) => s.id === id) : { id, name: `Parada ${id}`, lines: [] } // sin listado se abre igual
+    }
+    if (!stop) {
+      showToast({ msg: `No existe la parada ${id}` })
+      return
+    }
+    setTab('search')
+    nav.push({ type: 'stop', tab: 'search', stop })
+  }
+  const openStopRef = useRef(openStopById)
+  openStopRef.current = openStopById
+
+  useEffect(() => {
+    cleanLaunchParams()
+    if (launch.stop) void openStopRef.current(launch.stop)
+  }, [launch])
+
+  // al pulsar la notificación con la app ya abierta, el service worker pide abrir la parada
+  useEffect(() => {
+    const sw = navigator.serviceWorker
+    if (!sw) return
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data as { type?: unknown; stop?: unknown } | null
+      if (d?.type === 'open-stop' && isStopId(d.stop)) void openStopRef.current(d.stop)
+    }
+    sw.addEventListener('message', onMessage)
+    sw.startMessages()
+    return () => sw.removeEventListener('message', onMessage)
+  }, [])
+
+  /* ---------- aviso de llegada ---------- */
+  const [storedAlert, setStoredAlert] = useLocalStorage<ArrivalAlert | null>('bus.alert', null)
+  const alert = useMemo(() => parseAlert(storedAlert), [storedAlert])
+  const alertRef = useRef(alert)
+  alertRef.current = alert
+  useArrivalAlert(alert, (o: AlertOutcome) => {
+    setStoredAlert(null)
+    showToast({ msg: o.type === 'fired' ? o.message : `El aviso de la línea ${o.alert.line} ha caducado` })
+  })
+  const setAlertFor = (stop: Stop, line: string, minutes: number) => {
+    buzz()
+    // se pide el permiso aquí, dentro del toque: fuera de un gesto el navegador lo ignora
+    const permission = askNotificationPermission()
+    const next: ArrivalAlert = { stopId: stop.id, stopName: stop.name, line, minutes, at: Date.now() }
+    setStoredAlert(next)
+    void permission.then((p) => {
+      if (alertRef.current?.at !== next.at) return // ya saltó o se canceló
+      showToast({
+        msg: p === 'granted'
+          ? `Te avisaremos cuando el ${line} esté a ${minutes} min o menos`
+          : `Te avisaremos dentro de la app cuando el ${line} esté a ${minutes} min (notificaciones desactivadas)`,
+      })
+    })
+  }
+  const cancelAlert = () => {
+    buzz()
+    setStoredAlert(null)
+    showToast({ msg: 'Aviso cancelado' })
+  }
+
+  const share = async (stop: Stop) => {
+    const res = await shareStop(stop)
+    if (res === 'copied') showToast({ msg: 'Enlace copiado' })
+    else if (res === 'failed') showToast({ msg: 'No se pudo compartir el enlace' })
+  }
+
+  const tools: StopTools = { alert, setAlert: setAlertFor, cancelAlert, share }
 
   return (
     <div className="app">
@@ -110,13 +195,14 @@ export default function App() {
           editing={editing}
           setEditing={setEditing}
           onRemove={removeFav}
+          onUpdate={updateFav}
           onOpenRoute={pushRoute}
           goSearch={() => goTab('search')}
           account={auth.enabled ? { user: auth.user, loading: auth.loading, onOpen: () => nav.push({ type: 'account', tab }) } : null}
         />
       )}
       {tab === 'search' && (
-        <Search open={openStop} onOpen={pushStop} onBack={nav.back} isFav={isFav} toggleFav={toggleFav} onOpenRoute={pushRoute} />
+        <Search open={openStop} onOpen={pushStop} onBack={nav.back} isFav={isFav} toggleFav={toggleFav} onOpenRoute={pushRoute} tools={tools} />
       )}
       {tab === 'map' && (
         <Nearby
@@ -132,7 +218,22 @@ export default function App() {
           isFav={isFav}
           toggleFav={toggleFav}
           onOpenRoute={pushRoute}
+          tools={tools}
         />
+      )}
+
+      {alert && (
+        <div className="alert-banner">
+          <button className="alert-banner-open" onClick={() => { buzz(); void openStopById(alert.stopId) }}>
+            <Icon d={I.bell} size={18} />
+            <span>
+              Aviso: <b>{alert.line}</b> a {alert.minutes} min o menos · {alert.stopName || `Parada ${alert.stopId}`}
+            </span>
+          </button>
+          <button className="alert-banner-close" aria-label="Cancelar aviso" onClick={cancelAlert}>
+            <Icon d={I.close} size={16} />
+          </button>
+        </div>
       )}
 
       {toast && (

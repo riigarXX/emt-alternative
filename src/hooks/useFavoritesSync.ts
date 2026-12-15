@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { mergeFavs, parseFavs, toStored } from '../lib/favorites'
 import { supabase } from '../lib/supabase'
-import type { Stop } from '../lib/types'
+import type { Fav } from '../lib/types'
 
 export type SyncStatus = 'off' | 'syncing' | 'synced' | 'error'
 
@@ -38,7 +38,7 @@ const writeMeta = (m: Meta | null) => {
   }
 }
 
-const key = (favs: Stop[]) => JSON.stringify(toStored(favs))
+const key = (favs: Fav[]) => JSON.stringify(toStored(favs))
 
 /*
  * localStorage sigue siendo la fuente de verdad local; la nube es una copia por usuario.
@@ -50,7 +50,7 @@ const key = (favs: Stop[]) => JSON.stringify(toStored(favs))
  * `synced` guarda la última lista que coincide con la nube: lo que se aplica desde remoto o se
  * acaba de subir no cuenta como cambio local, y así descargar no provoca una nueva subida.
  */
-export function useFavoritesSync(uid: string | null, favs: Stop[], setFavs: Dispatch<SetStateAction<Stop[]>>): SyncState {
+export function useFavoritesSync(uid: string | null, favs: Fav[], setFavs: Dispatch<SetStateAction<Fav[]>>): SyncState {
   const [state, setState] = useState<SyncState>({ status: 'off', lastSync: null })
   const favsRef = useRef(favs)
   favsRef.current = favs
