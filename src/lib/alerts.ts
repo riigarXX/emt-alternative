@@ -19,6 +19,20 @@ export function parseAlert(raw: unknown): ArrivalAlert | null {
 
 export const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window
 
+const isIos = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+
+const isStandalone = () =>
+  (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+  window.matchMedia?.('(display-mode: standalone)').matches === true
+
+// Safari en iPhone solo expone Notification con la app instalada en la pantalla de inicio (iOS 16.4+).
+export const needsIosInstall = () =>
+  typeof window !== 'undefined' && !notificationsSupported() && isIos() && !isStandalone()
+
+export const notificationPermission = (): NotificationPermission | 'unsupported' =>
+  notificationsSupported() ? Notification.permission : 'unsupported'
+
 // Debe llamarse dentro del gesto del usuario (el navegador ignora la petición si no).
 export async function askNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
   if (!notificationsSupported()) return 'unsupported'

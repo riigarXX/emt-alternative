@@ -576,6 +576,11 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 }
 .alert-active button:active { opacity: .5; }
 .alert-note.muted { font-size: var(--fs-sm); }
+/* segundo paso (minutos) separado del primero (línea) */
+.alert-picker > :is(h2, h4):not(:first-child) { margin-top: var(--s3); }
+.alert-submit { align-self: stretch; width: 100%; margin-top: var(--s2); }
+.alert-submit:disabled { opacity: 1; background: var(--fill); color: var(--muted); cursor: not-allowed; }
+.alert-submit:disabled:active { transform: none; }
 /* "Otras líneas": botón de texto compacto dentro del selector, no una fila de lista */
 .alert-picker .alert-others {
   align-self: flex-start; width: auto; min-height: 44px; margin: calc(-1 * var(--s2)) 0 calc(-1 * var(--s2)) calc(-1 * var(--s2));
@@ -590,7 +595,9 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
   border-radius: 0; background: none; animation: fade-in var(--t-med) var(--ease);
 }
 .alert-picker.in-card::before { content: ''; position: absolute; top: 0; left: var(--s4); right: 0; border-top: .5px solid var(--separator); }
+.alert-picker.in-card .alert-submit { min-height: 44px; margin-top: var(--s1); padding: 0 var(--s4); font-size: var(--fs-md); }
 .alert-picker.in-card h4 { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; line-height: 18px; }
+.alert-picker.in-card > h4:not(:first-child) { margin-top: var(--s2); }
 
 /* campana de la tarjeta de favorito: 36px visibles dentro de 44px de zona táctil */
 .icon-btn.card-bell {

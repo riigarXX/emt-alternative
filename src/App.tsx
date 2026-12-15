@@ -194,10 +194,10 @@ export default function App() {
       if (alertRef.current?.at !== next.at) return // ya saltó o se canceló
       if (p !== 'granted') {
         cancelPushAlert() // el aviso anterior de este dispositivo ya no vale
-        showToast({ msg: `Te avisaremos dentro de la app cuando el ${line} esté a ${minutes} min (notificaciones desactivadas)` })
+        showToast({ msg: `Te avisaré cuando el ${line} esté a ${minutes} min (solo con la app abierta)` })
         return
       }
-      showToast({ msg: `Te avisaremos cuando el ${line} esté a ${minutes} min o menos` })
+      showToast({ msg: `Te avisaré cuando el ${line} esté a ${minutes} min` })
       const background = await registerPushAlert(next)
       // si entretanto se canceló o se puso otro, las operaciones en cola posteriores ya mandan
       if (alertRef.current?.at !== next.at) return
