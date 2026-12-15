@@ -44,6 +44,19 @@
   --warn-bg: #fff4d1;
   --warn-edge: #ff9500;
   --fav: #ffcc00;
+  /* tintes de las acciones de la parada: icono sobre fondo suave (tint) y relleno activo (fill + on) */
+  --tint-refresh: #0062cc;
+  --tint-share: #1f7a35;
+  --tint-bell: #c24f00;
+  --tint-star: #946200;
+  --tint-refresh-fill: #0071e3;
+  --tint-share-fill: #248a3d;
+  --tint-bell-fill: #ff9500;
+  --tint-star-fill: #ffcc00;
+  --on-tint-refresh: #ffffff;
+  --on-tint-share: #ffffff;
+  --on-tint-bell: #1c1c1e;
+  --on-tint-star: #1c1c1e;
   --badge: #e0243a;
   --focus: #007aff;
   --scrim: rgba(0, 0, 0, .28);
@@ -133,6 +146,16 @@
     --warn-ink: #ffd60a;
     --warn-bg: #3a2f08;
     --focus: #0a84ff;
+    --tint-refresh: #4da3ff;
+    --tint-share: #30d158;
+    --tint-bell: #ff9f0a;
+    --tint-star: #ffd60a;
+    --tint-refresh-fill: #0a84ff;
+    --tint-share-fill: #30d158;
+    --tint-bell-fill: #ff9f0a;
+    --tint-star-fill: #ffd60a;
+    --on-tint-share: #002a0c;
+    --on-tint-bell: #2b1600;
     --scrim: rgba(0, 0, 0, .5);
 
     --glass: rgba(44, 44, 48, .55);
@@ -240,8 +263,20 @@ h1, h2, h3, p { margin: 0; }
 .hero-actions { display: flex; border-radius: var(--r-pill); }
 .hero-actions .icon-btn { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .hero-actions .icon-btn.on { background: var(--accent-fill); }
+/* variante separada: botones redondos sueltos, cada uno con su color */
+.hero-actions.split { gap: var(--s2); background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hero-actions.split .icon-btn {
+  --tint: var(--tint-refresh); --tint-fill: var(--tint-refresh-fill); --on-tint: var(--on-tint-refresh);
+  background: color-mix(in srgb, var(--tint) 16%, var(--glass-strong)); color: var(--tint);
+  box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.hero-actions.split .act-share { --tint: var(--tint-share); --tint-fill: var(--tint-share-fill); --on-tint: var(--on-tint-share); }
+.hero-actions.split .act-bell { --tint: var(--tint-bell); --tint-fill: var(--tint-bell-fill); --on-tint: var(--on-tint-bell); }
+.hero-actions.split .act-star { --tint: var(--tint-star); --tint-fill: var(--tint-star-fill); --on-tint: var(--on-tint-star); }
+.hero-actions.split .icon-btn.on { background: var(--tint-fill); color: var(--on-tint); }
 @media (max-width: 359px) {
-  .hero-actions:has(> :nth-child(4)) .icon-btn { width: 40px; }
+  .hero-actions:has(> :nth-child(4)) { gap: var(--s1); }
+  .hero-actions:has(> :nth-child(4)) .icon-btn { width: 40px; height: 40px; }
 }
 
 /* estado en vivo: la forma del punto cambia además del color */

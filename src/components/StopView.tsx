@@ -47,22 +47,22 @@ export function StopView({ stop, fav, onToggleFav, onBack, onOpenRoute, tools }:
         </div>
         <span className="navbar-title" aria-hidden="true">Tiempos</span>
         <div className="navbar-side end">
-          <div className="hero-actions">
-            <button className={`icon-btn ${busy ? 'spin' : ''}`} aria-label="Actualizar" onClick={() => { buzz(); refresh() }}>
+          <div className="hero-actions split">
+            <button className={`icon-btn act-refresh ${busy ? 'spin' : ''}`} aria-label="Actualizar" onClick={() => { buzz(); refresh() }}>
               <Icon d={I.refresh} size={20} />
             </button>
-            <button className="icon-btn" aria-label="Compartir parada" onClick={() => { buzz(); tools.share(stop) }}>
+            <button className="icon-btn act-share" aria-label="Compartir parada" onClick={() => { buzz(); tools.share(stop) }}>
               <Icon d={I.share} size={20} />
             </button>
             <button
-              className={`icon-btn ${alert || picking ? 'on' : ''}`}
+              className={`icon-btn act-bell ${alert || picking ? 'on' : ''}`}
               aria-label="Avísame cuando llegue"
               aria-expanded={picking}
               onClick={() => { buzz(); setPicking(!picking) }}
             >
               <Icon d={I.bell} size={20} fill={Boolean(alert)} />
             </button>
-            <button className={`icon-btn ${fav ? 'on' : ''}`} aria-label={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={onToggleFav}>
+            <button className={`icon-btn act-star ${fav ? 'on' : ''}`} aria-label={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={onToggleFav}>
               <Icon d={I.star} size={22} fill={fav} />
             </button>
           </div>
