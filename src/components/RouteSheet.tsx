@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState, type TouchEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { useArrivals } from '../hooks/useArrivals'
-import { getRoute } from '../lib/api'
+import { getRoute, locateBus } from '../lib/api'
 import { errorMessage } from '../lib/errors'
 import { ago, buzz, fmtDist, fmtEta, lineKind } from '../lib/format'
 import { liveEta, MAX_EXTRAPOLATE_MS } from '../lib/logic'
@@ -21,7 +21,7 @@ const VIEWS: [SheetView, string, string][] = [['map', 'Mapa', I.map], ['list', '
 
 /* ---------- Recorrido ---------- */
 export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & { onClose: () => void }) {
-  const [r, setR] = useState<RouteInfo | null>(null)
+  const [route, setRoute] = useState<RouteInfo | null>(null)
   const [err, setErr] = useState('')
   const [dy, setDy] = useState(0)
   const startY = useRef<number | null>(null)
@@ -42,6 +42,16 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
 
   // posición para el mapa: GPS si la hay; si no, la parada estimada a partir de la distancia
   const gpsPos = gone ? null : current.pos
+  const gpsLat = gpsPos?.lat
+  const gpsLon = gpsPos?.lon
+
+  // el recorrido (paradas y sentido) se pide una vez; con cada refresco solo se vuelve a situar el bus en él
+  const busIdx = useMemo(() => {
+    if (!route) return -1
+    const pos = gpsLat !== undefined && gpsLon !== undefined ? { lat: gpsLat, lon: gpsLon } : null
+    return locateBus(route.stops, route.userIdx, { dist, pos })
+  }, [route, dist, gpsLat, gpsLon])
+  const r = useMemo(() => (route ? { ...route, busIdx } : null), [route, busIdx])
   const estPos = !gone && r && r.busIdx >= 0 ? r.stops[r.busIdx]?.pos ?? null : null
   const busOnMap: BusOnMap | null = gpsPos ? { pos: gpsPos, estimated: false } : estPos ? { pos: estPos, estimated: true } : null
   const hasPos = busOnMap !== null
@@ -51,13 +61,19 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
     if (view === null && hasPos) setView('map')
   }, [view, hasPos])
 
+  // el sentido se decide con la foto del bus con la que se abre la hoja (GPS, destino y distancia)
+  const hintLat = bus.pos?.lat
+  const hintLon = bus.pos?.lon
+  const hintDist = bus.dist
+  const hintDest = bus.dest || dest
   useEffect(() => {
     let alive = true
-    getRoute(line, stop.id, { dist })
-      .then((x) => { if (alive) { setR(x); setErr('') } })
+    const pos = hintLat !== undefined && hintLon !== undefined ? { lat: hintLat, lon: hintLon } : null
+    getRoute(line, stop.id, { dist: hintDist, pos, dest: hintDest })
+      .then((x) => { if (alive) { setRoute(x); setErr('') } })
       .catch((e: unknown) => alive && setErr(errorMessage(e)))
     return () => { alive = false }
-  }, [line, stop.id, dist])
+  }, [line, stop.id, hintLat, hintLon, hintDist, hintDest])
 
   useEffect(() => {
     if (!r || mode !== 'list' || scrolled.current) return
@@ -160,7 +176,9 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
                   })}
                 </ol>
               )}
-              {r && r.busIdx >= 0 && <p className="hint-c dark">Posición estimada según la distancia del bus a la parada.</p>}
+              {r && r.busIdx >= 0 && (
+                <p className="hint-c dark">{gpsPos ? 'Posición según el GPS del autobús.' : 'Posición estimada según la distancia del bus a la parada.'}</p>
+              )}
             </>
           )}
         </div>

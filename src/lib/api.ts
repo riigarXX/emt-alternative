@@ -1,6 +1,6 @@
 ﻿// Cliente de la API de la EMT de Madrid a través de nuestro proxy (/api/emt/*).
 // Las credenciales viven solo en el servidor (variables de entorno).
-import { haversine, validPoint } from './geo'
+import { haversine, projectOnSegment, validPoint } from './geo'
 import type {
   Arrival,
   EmtArrivesData,
@@ -52,10 +52,8 @@ export const norm = (s: unknown): string =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
 
-const coords = (s: { geometry?: EmtGeometry }): LatLon | null => {
-  const c = s.geometry?.coordinates
-  return c ? { lon: c[0], lat: c[1] } : null
-}
+// GeoJSON: [lon, lat]. validPoint descarta los [0, 0] que la EMT manda a veces.
+const coords = (s: { geometry?: EmtGeometry }): LatLon | null => validPoint(s.geometry?.coordinates)
 
 /* ---------- paradas (buscador) ---------- */
 const STOPS_CACHE = 'bus.stops.v3'
@@ -161,30 +159,115 @@ async function lineStops(line: string, dir: 1 | 2): Promise<RouteStop[]> {
   return stops
 }
 
-export async function getRoute(line: string, stopId: string, bus?: { dist?: number }): Promise<RouteInfo> {
-  let failure: unknown
-  const dirs = await Promise.all(([1, 2] as const).map((d) => lineStops(line, d).catch((e: unknown) => { failure = e; return [] })))
-  const cands = dirs.filter((s) => s.some((x) => x.id === String(stopId)))
-  const after = (s: RouteStop[]) => s.length - s.findIndex((x) => x.id === String(stopId))
-  // Si la parada está en ambos sentidos, elegimos el que tenga más paradas tras ella
-  const stops = cands.sort((a, b) => after(b) - after(a))[0]
-  if (!stops) throw failure || new Error('No se encontró el recorrido de esta línea')
-  const userIdx = stops.findIndex((x) => x.id === String(stopId))
-  // Estimamos dónde está el bus restando DistanceBus (metros) hacia atrás por el recorrido
-  let busIdx = -1
+// Datos del bus que ayudan a situarlo en el recorrido (todos opcionales).
+export interface BusHint {
+  dist?: number // metros hasta la parada (DistanceBus)
+  pos?: LatLon | null // GPS
+  dest?: string // destino que anuncia el bus
+}
+
+const MAX_OFF_ROUTE_M = 400 // GPS más lejos del recorrido: no sirve para situar el bus
+const NEAR_TIE_M = 80 // tramos casi igual de cerca del GPS: decide la distancia de la EMT
+const DIR_GPS_GAP_M = 150 // diferencia de cercanía con la que el GPS decide el sentido
+const DIR_DIST_GAP_M = 400 // diferencia con la distancia de la EMT con la que esta decide el sentido
+
+interface GpsFit {
+  idx: number // parada en la que empieza el tramo: la última que el bus ha pasado
+  d: number // metros del GPS al tramo
+  gap: number // diferencia entre lo que queda por recorrer desde ahí y la distancia de la EMT
+}
+
+// Tramo entre paradas anteriores a la del usuario más cercano al GPS del bus. Si varios quedan casi igual
+// de cerca (líneas que pasan dos veces por la misma calle), el que cuadra con la distancia de la EMT.
+function fitGps(stops: RouteStop[], userIdx: number, pos: LatLon, dist: number): GpsFit | null {
+  if (!stops[userIdx]?.pos) return null
+  const fits: GpsFit[] = []
+  let along = 0 // metros por el recorrido desde la parada `next` hasta la del usuario
+  let next = userIdx
+  for (let i = userIdx - 1; i >= 0; i--) {
+    const a = stops[i].pos
+    const b = stops[next].pos
+    if (!a || !b) continue
+    const seg = haversine(a, b)
+    const { d, k } = projectOnSegment(pos, a, b)
+    fits.push({ idx: i, d, gap: Number.isFinite(dist) ? Math.abs(along + (1 - k) * seg - dist) : 0 })
+    along += seg
+    next = i
+  }
+  const best = fits.reduce<GpsFit | null>((m, f) => (!m || f.d < m.d ? f : m), null)
+  if (!best || best.d > MAX_OFF_ROUTE_M) return null
+  return fits.filter((f) => f.d <= best.d + NEAR_TIE_M).reduce((m, f) => (f.gap < m.gap ? f : m))
+}
+
+// Última parada que el bus ha pasado antes de la del usuario (-1 si no se sabe).
+// Con GPS, el tramo del recorrido donde cae; sin él, restando DistanceBus hacia atrás en línea recta.
+export function locateBus(stops: RouteStop[], userIdx: number, bus?: BusHint): number {
   const dist = Number(bus?.dist)
+  if (bus?.pos && userIdx > 0) {
+    const fit = fitGps(stops, userIdx, bus.pos, dist)
+    if (fit) return fit.idx
+  }
   if (userIdx > 0 && Number.isFinite(dist) && dist > 0) {
     let acc = 0
-    busIdx = 0
     for (let k = userIdx; k > 0; k--) {
       acc += haversine(stops[k - 1].pos, stops[k].pos)
-      if (acc >= dist) {
-        busIdx = k - 1
-        break
-      }
+      if (acc >= dist) return k - 1
     }
-  } else if (userIdx === 0 || dist === 0) {
-    busIdx = userIdx - 1
+    return 0
   }
-  return { stops, userIdx, busIdx }
+  return userIdx === 0 || dist === 0 ? userIdx - 1 : -1
+}
+
+const DEST_NOISE = new Set(['del', 'las', 'los', 'avenida', 'avda', 'plaza', 'pza', 'calle', 'paseo', 'glorieta'])
+const words = (s: string) => new Set(norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !DEST_NOISE.has(w)))
+
+// Palabras que comparten el destino del bus y la parada final del sentido.
+const destScore = (stops: RouteStop[], dest: string) => {
+  const w = words(dest)
+  return [...words(stops[stops.length - 1]?.name ?? '')].filter((x) => w.has(x)).length
+}
+
+interface Direction {
+  stops: RouteStop[]
+  userIdx: number
+}
+
+// La parada puede estar en los dos sentidos (cabeceras, tramos compartidos). Por orden: el sentido por el
+// que circula el GPS del bus, el que acaba donde dice su destino y, si nada decide, el que tiene más paradas
+// tras la del usuario.
+function pickDirection(cands: Direction[], bus?: BusHint): Direction | undefined {
+  if (cands.length < 2) return cands[0]
+  const dist = Number(bus?.dist)
+  const pos = bus?.pos
+  if (pos) {
+    const fits = cands
+      .map((c) => ({ c, f: fitGps(c.stops, c.userIdx, pos, dist) }))
+      .filter((x): x is { c: Direction; f: GpsFit } => x.f !== null)
+      .sort((x, y) => x.f.d - y.f.d)
+    if (fits.length === 1) return fits[0].c
+    if (fits.length > 1) {
+      const [a, b] = fits
+      if (b.f.d - a.f.d > DIR_GPS_GAP_M) return a.c
+      if (Number.isFinite(dist) && Math.abs(a.f.gap - b.f.gap) > DIR_DIST_GAP_M) return a.f.gap < b.f.gap ? a.c : b.c
+    }
+  }
+  const dest = bus?.dest
+  if (dest) {
+    const scored = cands.map((c) => ({ c, s: destScore(c.stops, dest) })).sort((x, y) => y.s - x.s)
+    if (scored[0].s > scored[1].s) return scored[0].c
+  }
+  const after = (c: Direction) => c.stops.length - c.userIdx
+  return [...cands].sort((a, b) => after(b) - after(a))[0]
+}
+
+// Elige el sentido una vez (al abrir la hoja); después basta locateBus con cada posición nueva.
+export async function getRoute(line: string, stopId: string, bus?: BusHint): Promise<RouteInfo> {
+  let failure: unknown
+  const dirs = await Promise.all(([1, 2] as const).map((d) => lineStops(line, d).catch((e: unknown) => { failure = e; return [] })))
+  const cands = dirs
+    .map((stops) => ({ stops, userIdx: stops.findIndex((x) => x.id === String(stopId)) }))
+    .filter((c) => c.userIdx >= 0)
+  const dir = pickDirection(cands, bus)
+  if (!dir) throw failure || new Error('No se encontró el recorrido de esta línea')
+  return { ...dir, busIdx: locateBus(dir.stops, dir.userIdx, bus) }
 }

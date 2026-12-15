@@ -23,3 +23,17 @@ export function validPoint(c: unknown): LatLon | null {
   if ((lat === 0 && lon === 0) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null
   return { lat, lon }
 }
+
+// Proyección de p sobre el segmento a-b en un plano local (a escala de ciudad el error es despreciable).
+// d: metros de p al segmento; k: fracción del segmento (0 en a, 1 en b) donde cae la proyección.
+export function projectOnSegment(p: LatLon, a: LatLon, b: LatLon): { d: number; k: number } {
+  const kx = 111320 * Math.cos(rad(p.lat))
+  const ky = 110574
+  const ax = (a.lon - p.lon) * kx
+  const ay = (a.lat - p.lat) * ky
+  const dx = (b.lon - a.lon) * kx
+  const dy = (b.lat - a.lat) * ky
+  const len2 = dx * dx + dy * dy
+  const k = len2 > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len2)) : 0
+  return { d: Math.hypot(ax + k * dx, ay + k * dy), k }
+}
