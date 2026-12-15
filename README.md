@@ -37,8 +37,12 @@ en la nube: no se pierden al borrar los datos del navegador y se comparten entre
 1. **Proyecto Supabase**: crea uno en https://supabase.com/dashboard. Apunta la *Project URL*
    (`https://<proyecto>.supabase.co`) y la clave *anon public* (Project Settings → API).
 2. **Base de datos**: en SQL Editor, pega y ejecuta `supabase/migrations/0001_favorites.sql`
-   (crea la tabla `public.favorites` con RLS: cada usuario solo ve y modifica su fila) y después
-   `supabase/migrations/0002_auth_relay.sql` (relevo del login para la app instalada, ver abajo).
+   (crea la tabla `public.favorites` con RLS: cada usuario solo ve y modifica su fila, y le da
+   permisos al rol `authenticated`) y después `supabase/migrations/0002_auth_relay.sql` (relevo
+   del login para la app instalada, ver abajo). Si creaste las tablas con una versión anterior de
+   0001/0003 y aparece `permission denied for table …`, ejecuta también
+   `supabase/migrations/0004_table_grants.sql` (requiere haber ejecutado 0003; si no usas avisos
+   push, ejecuta solo su grant de `favorites`).
 3. **Cliente OAuth de Google**: en Google Cloud Console → APIs & Services → Credentials, crea un
    *OAuth client ID* de tipo *Web application* (configura antes la pantalla de consentimiento si
    te lo pide). En *Authorized redirect URIs* añade

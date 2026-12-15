@@ -23,3 +23,7 @@ create policy "favorites_update_own" on public.favorites
 drop policy if exists "favorites_delete_own" on public.favorites;
 create policy "favorites_delete_own" on public.favorites
   for delete to authenticated using (auth.uid() = user_id);
+
+-- RLS filtra filas pero no concede acceso a la tabla: los proyectos Supabase recientes no dan
+-- privilegios automáticos a los roles de la API (proyectos existentes: 0004_table_grants.sql).
+grant select, insert, update, delete on table public.favorites to authenticated;

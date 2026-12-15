@@ -91,6 +91,10 @@ revoke all on function public.push_alert_cancel(text) from public;
 grant execute on function public.push_alert_set(jsonb, text, text, text, int) to anon, authenticated;
 grant execute on function public.push_alert_cancel(text) to anon, authenticated;
 
+-- La Edge Function lee y borra la tabla con la service role; los proyectos recientes no le dan
+-- privilegios automáticos sobre tablas nuevas.
+grant select, delete on table public.push_alerts to service_role;
+
 -- ---------------------------------------------------------------------------------------------
 -- Cron: cada 30 s llama a la Edge Function, solo si hay algún aviso activo.
 --
