@@ -750,3 +750,26 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 /* enlace a la política de privacidad, al pie de la hoja de cuenta */
 .account-privacy { display: block; margin: 18px auto 4px; width: fit-content; padding: 12px; font-size: 13px; color: var(--accent-text); text-decoration: none; }
 .account-privacy:active { opacity: .6; }
+
+/* login pendiente en el navegador externo: celda agrupada con indicador de actividad y acción de cancelar */
+.account-pending {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--s3);
+  overflow: hidden; border-radius: var(--r-lg); background: var(--elevated);
+}
+.account-pending-text { padding: 14px var(--s4) 14px 0; color: var(--label-2); font-size: var(--fs-md); line-height: 1.4; }
+.account-spinner {
+  width: 20px; height: 20px; margin-left: var(--s4); border-radius: 50%;
+  background: conic-gradient(from 22.5deg, transparent 12%, var(--muted));
+  -webkit-mask: repeating-conic-gradient(from -9deg, #000 0 18deg, transparent 0 45deg), radial-gradient(circle, transparent 44%, #000 46%);
+  -webkit-mask-composite: source-in;
+  mask: repeating-conic-gradient(from -9deg, #000 0 18deg, transparent 0 45deg), radial-gradient(circle, transparent 44%, #000 46%);
+  mask-composite: intersect;
+  animation: spin 1s steps(8) infinite;
+}
+.account-cancel {
+  position: relative; grid-column: 1 / -1; min-height: 48px; padding: 0 var(--s4);
+  color: var(--accent-text); font-size: var(--fs-body); transition: background-color var(--t-fast);
+}
+.account-cancel::before { content: ''; position: absolute; top: 0; left: var(--s4); right: 0; border-top: .5px solid var(--separator); }
+.account-cancel:active { background: var(--row-press); }
+.account-cancel:focus-visible { outline-offset: -3px; }

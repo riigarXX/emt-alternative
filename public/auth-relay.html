@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Iniciar sesión · Bus Madrid</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <style>
+    :root { --bg: #f2f2f7; --card: #fff; --ink: #000; --muted: #6c6c70; --accent: #0062cc; --ok: #248a3d; --bad: #d70015; --spin: #8e8e93; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #000; --card: #1c1c1e; --ink: #fff; --muted: #a1a1a6; --accent: #4da3ff; --ok: #30d158; --bad: #ff453a; --spin: #98989f; } }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    main {
+      min-height: 100%; max-width: 640px; margin: 0 auto; display: grid; place-items: center;
+      padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    }
+    a { color: var(--accent); }
+    .relay { width: 100%; max-width: 400px; background: var(--card); border-radius: 26px; padding: 32px 24px 28px; text-align: center; }
+    .relay::before {
+      content: ''; display: block; width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 50%;
+      background: center / 30px no-repeat; color: #fff; font-size: 34px; font-weight: 700; line-height: 56px;
+    }
+    .relay h1 { font-size: 22px; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 6px; }
+    .relay p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+    .relay.is-working::before {
+      width: 32px; height: 32px; margin: 12px auto 30px;
+      background: conic-gradient(from 22.5deg, transparent 12%, var(--spin));
+      -webkit-mask: repeating-conic-gradient(from -9deg, #000 0 18deg, transparent 0 45deg), radial-gradient(circle, transparent 44%, #000 46%);
+      -webkit-mask-composite: source-in;
+      mask: repeating-conic-gradient(from -9deg, #000 0 18deg, transparent 0 45deg), radial-gradient(circle, transparent 44%, #000 46%);
+      mask-composite: intersect;
+      animation: spin 1s steps(8) infinite;
+    }
+    .relay.is-done::before {
+      background-color: var(--ok);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+      animation: pop .32s cubic-bezier(.2, .9, .3, 1.2);
+    }
+    .relay.is-error::before { content: '!'; background-color: var(--bad); animation: pop .32s cubic-bezier(.2, .9, .3, 1.2); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .relay.is-working::before, .relay.is-done::before, .relay.is-error::before { animation: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section class="relay is-working" aria-live="polite">
+    <h1 class="relay-title">Iniciando sesión…</h1>
+    <p class="relay-text">Un momento.</p>
+  </section>
+</main>
+<script>
+  // Página de relevo del login de la PWA instalada (ver supabase/migrations/0002_auth_relay.sql).
+  // Si se abre en el mismo almacenamiento que la app, delega en el flujo normal (/?code=);
+  // si no, entrega el code a Supabase para que la app lo recoja. El code nunca se registra.
+  (function () {
+    var SUPABASE_URL = 'https://zfcjqvbdywkmqaamfieb.supabase.co'
+    var SUPABASE_KEY = 'sb_publishable_Xj9QdtzIpSCzVQDpLKKZbg_GZntCeTZ'
+    var VERIFIER_KEY = 'sb-zfcjqvbdywkmqaamfieb-auth-token-code-verifier'
+    var PENDING_KEY = 'bus.authRelay'
+
+    var box = document.querySelector('.relay')
+    var title = document.querySelector('.relay-title')
+    var text = document.querySelector('.relay-text')
+
+    function show(state, t, msg) {
+      box.className = 'relay is-' + state
+      title.textContent = t
+      text.textContent = msg
+    }
+    function fail(msg) {
+      show('error', 'No se pudo iniciar sesión', msg || 'Vuelve a la app Bus Madrid e inténtalo de nuevo.')
+    }
+
+    var params = new URLSearchParams(location.search)
+    var pair = params.get('pair') || ''
+    var code = params.get('code') || ''
+    var error = params.get('error')
+    // Quita el code de la barra de direcciones y del historial
+    history.replaceState(null, '', location.pathname)
+
+    // ¿Es el mismo navegador (y almacenamiento) que inició el login? Entonces basta con el flujo normal.
+    var sameContext = false
+    try {
+      var pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null')
+      sameContext = !!(pending && pending.pair === pair && localStorage.getItem(VERIFIER_KEY))
+    } catch (e) {}
+
+    if (sameContext) {
+      var back = new URLSearchParams()
+      if (code) back.set('code', code)
+      ;['error', 'error_code', 'error_description'].forEach(function (k) {
+        var v = params.get(k)
+        if (v) back.set(k, v)
+      })
+      location.replace('/?' + back.toString())
+      return
+    }
+
+    if (error) {
+      fail(error === 'access_denied' ? 'Has cancelado el inicio de sesión. Vuelve a la app Bus Madrid.' : null)
+      return
+    }
+    if (!/^[A-Za-z0-9_-]{32,128}$/.test(pair) || !code || code.length >= 512) {
+      fail('El enlace no es válido. Vuelve a la app Bus Madrid e inténtalo de nuevo.')
+      return
+    }
+
+    fetch(SUPABASE_URL + '/rest/v1/rpc/auth_relay_put', {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ p_pair: pair, p_code: code }),
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        show('done', 'Sesión iniciada', 'Sesión iniciada. Vuelve a la app Bus Madrid.')
+      })
+      .catch(function () {
+        fail(navigator.onLine ? null : 'Sin conexión. Comprueba la red y vuelve a intentarlo desde la app Bus Madrid.')
+      })
+  })()
+</script>
+</body>
+</html>

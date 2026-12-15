@@ -60,12 +60,21 @@ export function AccountSheet({ auth, sync, onClose }: Props) {
     setErr('')
     setBusy(true)
     try {
-      await auth.signIn() // si va bien, el navegador sale hacia Google
+      await auth.signIn() // si va bien, el navegador sale hacia Google (en la app instalada queda pendiente)
     } catch {
       setErr('No se pudo iniciar sesión. Inténtalo de nuevo.')
       setBusy(false)
     }
   }
+  const cancelPending = () => {
+    buzz()
+    auth.cancelPending()
+  }
+
+  // En la app instalada el login sigue en otro navegador: la hoja no se queda bloqueada esperando
+  useEffect(() => {
+    if (auth.pending) setBusy(false)
+  }, [auth.pending])
   const signOut = async () => {
     buzz()
     setBusy(true)
@@ -115,6 +124,12 @@ export function AccountSheet({ auth, sync, onClose }: Props) {
               <button className="account-signout" disabled={busy} onClick={signOut}>Cerrar sesión</button>
               <p className="hint-c dark">Al cerrar sesión tus paradas se quedan también en este dispositivo.</p>
             </>
+          ) : auth.pending ? (
+            <div className="account-pending" role="status">
+              <span className="account-spinner" aria-hidden="true" />
+              <p className="account-pending-text">Completa el inicio de sesión en el navegador y vuelve aquí…</p>
+              <button className="account-cancel" onClick={cancelPending}>Cancelar</button>
+            </div>
           ) : (
             <>
               <p className="account-intro">Guarda tus paradas en tu cuenta para no perderlas si borras los datos del navegador o cambias de móvil.</p>

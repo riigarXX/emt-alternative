@@ -2,7 +2,7 @@
 // Las llamadas a la API de la EMT nunca se cachean (los tiempos son en vivo).
 // Otros orígenes (Supabase, Google, teselas del mapa) no se interceptan: el login y su
 // redirección van siempre directos a la red.
-const CACHE = 'bus-madrid-v4'
+const CACHE = 'bus-madrid-v5'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -21,6 +21,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
+  // La página de relevo del login va siempre a la red: nunca debe acabar sirviéndose index.html.
+  if (url.pathname === '/auth-relay.html') return
 
   // Navegación (incluida la vuelta del login con ?code=): red primero, caché como respaldo offline.
   if (req.mode === 'navigate') {
