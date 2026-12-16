@@ -27,3 +27,25 @@ export const ago = (t: number, now: number) => {
 }
 
 export const buzz = (pattern: number | number[] = 12) => navigator.vibrate?.(pattern)
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+// "20 dic" (con el año si no es el actual).
+export const fmtDay = (ms: number, now = Date.now()) => {
+  const d = new Date(ms)
+  const y = d.getFullYear() === new Date(now).getFullYear() ? '' : ` ${d.getFullYear()}`
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${y}`
+}
+
+// Vigencia de una incidencia: "hasta el 20 dic", "del 12 al 20 dic", "desde el 12 dic"; '' si no se sabe.
+export function fmtPeriod(from: number | undefined, to: number | undefined, now = Date.now()): string {
+  const started = from === undefined || from <= now
+  if (to !== undefined && started) return `hasta el ${fmtDay(to, now)}`
+  if (to !== undefined && from !== undefined) {
+    const a = new Date(from)
+    const b = new Date(to)
+    const sameMonth = a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()
+    return `del ${sameMonth ? a.getDate() : fmtDay(from, now)} al ${fmtDay(to, now)}`
+  }
+  return from !== undefined ? `desde el ${fmtDay(from, now)}` : ''
+}

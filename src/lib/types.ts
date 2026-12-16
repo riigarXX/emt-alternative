@@ -56,9 +56,26 @@ export interface Arrival {
 // { [línea]: los 2 próximos buses }
 export type LineArrivals = Record<string, Arrival[]>
 
+// Incidencia de la EMT (desvío, corte, obras) en una parada. `lines` vacío: afecta a la parada en general.
+export interface Incident {
+  id: string
+  title: string
+  description: string // texto plano, puede tener saltos de línea
+  from?: number // ms
+  to?: number // ms
+  url?: string // solo http(s)
+  lines: string[]
+}
+
+export interface StopArrivals {
+  lines: LineArrivals
+  incidents: Incident[]
+}
+
 // Si un refresco falla se conservan los últimos datos buenos (y su hora `t`) junto al error.
+// `incidents` falta en lo que viene de la caché sin conexión.
 export type ArrivalState =
-  | { lines: LineArrivals; t: number; error?: string }
+  | { lines: LineArrivals; t: number; incidents?: Incident[]; error?: string }
   | { lines?: undefined; t?: undefined; error: string }
 
 export interface RouteStop {
@@ -142,7 +159,9 @@ export interface EmtArrive {
   geometry?: EmtGeometry
 }
 
-export type EmtArrivesData = Array<{ Arrive?: EmtArrive[] }>
+// Bloque de incidencias (con Text_IncidencesRequired_YN: 'Y'). Forma no garantizada: lo interpreta
+// parseIncidents (src/lib/incidents.ts); habitualmente `Incident.ListaIncident.data[]`.
+export type EmtArrivesData = Array<{ Arrive?: EmtArrive[]; Incident?: unknown }>
 
 export interface EmtLineStop {
   stop?: EmtId

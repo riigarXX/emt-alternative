@@ -102,6 +102,7 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
                 stop={f}
                 alias={f.alias}
                 onlyLines={f.onlyLines}
+                markAffectedLines={false}
                 state={data[f.id]}
                 now={now}
                 editing={editing}

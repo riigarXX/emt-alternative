@@ -1,6 +1,7 @@
 ﻿// Cliente de la API de la EMT de Madrid a través de nuestro proxy (/api/emt/*).
 // Las credenciales viven solo en el servidor (variables de entorno).
 import { haversine, projectOnSegment, validPoint } from './geo'
+import { parseIncidents } from './incidents'
 import type {
   Arrival,
   EmtArrivesData,
@@ -13,12 +14,15 @@ import type {
   RouteInfo,
   RouteStop,
   Stop,
+  StopArrivals,
 } from './types'
 
 const TIMEOUT_MS = 12000
 const STOPS_TIMEOUT_MS = 45000 // el listado completo pesa bastante más
 // El proxy cachea listado y recorridos en la CDN: se sube al cambiar lo que devuelve para una misma ruta.
 const API_VERSION = 2
+
+class EmtTimeout extends Error {}
 
 // El JSON externo se tipa con interfaces parciales: cada campo se comprueba al usarlo.
 async function emt<T>(path: string, body?: unknown, timeout = TIMEOUT_MS): Promise<EmtEnvelope<T>> {
@@ -38,7 +42,7 @@ async function emt<T>(path: string, body?: unknown, timeout = TIMEOUT_MS): Promi
     if (!json) throw new Error('Respuesta no válida del servidor')
     return json
   } catch (e) {
-    if (ctrl.signal.aborted) throw new Error('La EMT tarda demasiado en responder')
+    if (ctrl.signal.aborted) throw new EmtTimeout('La EMT tarda demasiado en responder')
     throw e
   } finally {
     clearTimeout(timer)
@@ -113,14 +117,46 @@ export function searchStops(list: Stop[], q: string, limit = 40): Stop[] {
 }
 
 /* ---------- tiempos de llegada ---------- */
-// Devuelve { [linea]: [{ eta, dist, bus, dest, pos }, ...] } con los 2 próximos buses por línea.
-export async function getArrivals(stopId: string): Promise<LineArrivals> {
-  const json = await emt<EmtArrivesData>(`/v2/transport/busemtmad/stops/${stopId}/arrives/`, {
+const arrives = (stopId: string, incidences: boolean) =>
+  emt<EmtArrivesData>(`/v2/transport/busemtmad/stops/${stopId}/arrives/`, {
     cultureInfo: 'ES',
     Text_StopRequired_YN: 'N',
     Text_EstimationsRequired_YN: 'Y',
-    Text_IncidencesRequired_YN: 'N',
+    Text_IncidencesRequired_YN: incidences ? 'Y' : 'N',
   })
+
+// Si una petición con incidencias falla y la misma sin ellas funciona, se dejan de pedir un rato:
+// los tiempos importan más que las incidencias.
+const INCIDENCES_PAUSE_MS = 10 * 60 * 1000
+let incidencesOffUntil = 0
+
+// Devuelve { [linea]: [{ eta, dist, bus, dest, pos }, ...] } con los 2 próximos buses por línea.
+// Sin incidencias: es lo que usa el aviso de llegada (y la función push-alerts, con la misma petición).
+export async function getArrivals(stopId: string): Promise<LineArrivals> {
+  return toLineArrivals(await arrives(stopId, false))
+}
+
+// Tiempos e incidencias de la parada. `knownLines` (las líneas de la parada) ayuda a reconocer en los
+// títulos a qué líneas afecta cada incidencia; se completan con las que traen llegadas.
+export async function getStopArrivals(stopId: string, knownLines: string[] = []): Promise<StopArrivals> {
+  let json: EmtEnvelope<EmtArrivesData>
+  if (Date.now() >= incidencesOffUntil) {
+    try {
+      json = await arrives(stopId, true)
+    } catch (e) {
+      if (e instanceof EmtTimeout) throw e
+      json = await arrives(stopId, false)
+      incidencesOffUntil = Date.now() + INCIDENCES_PAUSE_MS
+    }
+  } else {
+    json = await arrives(stopId, false)
+  }
+  const lines = toLineArrivals(json)
+  const known = [...new Set([...knownLines, ...Object.keys(lines)])]
+  return { lines, incidents: parseIncidents(json.data?.[0], known) }
+}
+
+function toLineArrivals(json: EmtEnvelope<EmtArrivesData>): LineArrivals {
   const raw = json.data?.[0]?.Arrive || []
   const byLine: LineArrivals = {}
   for (const a of raw) {

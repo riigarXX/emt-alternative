@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { buzz, fmtDist, fmtEta, ago } from '../lib/format'
+import { incidentsFor } from '../lib/incidents'
 import { liveEta, MAX_EXTRAPOLATE_MS, NO_ETA } from '../lib/logic'
 import type { ArrivalState, RouteParams, Stop } from '../lib/types'
 import { Icon, I } from './Icon'
+import { IncidentNotice } from './IncidentNotice'
 import { LineChip } from './LineChip'
 
 const MAX_BAR_SEC = 20 * 60
@@ -23,9 +25,11 @@ interface Props {
   // fuera del modo edición: botones junto al título y un panel desplegable bajo la cabecera
   actions?: ReactNode
   panel?: ReactNode
+  // icono de aviso en las filas de las líneas con incidencias (en favoritos basta el aviso de la tarjeta)
+  markAffectedLines?: boolean
 }
 
-export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, linesLabel, editor, actions, panel }: Props) {
+export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, linesLabel, editor, actions, panel, markAffectedLines = true }: Props) {
   const [showAll, setShowAll] = useState(false)
   const loaded = state?.lines ? state : null
   const lines = loaded?.lines
@@ -33,6 +37,9 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
   const filtering = Boolean(onlyLines?.length) && !showAll
   const keys = filtering ? allKeys.filter((l) => onlyLines?.includes(l)) : allKeys
   const hidden = allKeys.length - keys.length
+  const stopIncidents = incidentsFor(loaded?.incidents ?? [], [...stop.lines, ...allKeys])
+  const incidents = filtering && onlyLines ? incidentsFor(stopIncidents, onlyLines) : stopIncidents
+  const affected = new Set(markAffectedLines ? stopIncidents.flatMap((i) => i.lines) : [])
   const stale = Boolean(loaded && (loaded.error || now - loaded.t > MAX_EXTRAPOLATE_MS))
   return (
     <section className={`card ${editing ? 'editing' : ''} ${stale ? 'is-stale' : ''}`}>
@@ -50,6 +57,7 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
         )}
       </div>
       {editing ? editor : panel}
+      {!editing && <IncidentNotice incidents={incidents} now={now} />}
 
       {!state && <div className="skeleton" />}
       {state?.error && !lines && <p className="err">No se pudo cargar: {state.error}</p>}
@@ -69,6 +77,11 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
         return (
           <button key={line} className="arrival" onClick={() => { buzz(); onOpenRoute({ stop, line, bus: a, dest: a.dest, t: loaded.t }) }}>
             <LineChip line={line} />
+            {affected.has(line) && (
+              <span className="incident-mark" role="img" aria-label={`Incidencia en la línea ${line}`}>
+                <Icon d={I.warn} size={14} sw={2.4} />
+              </span>
+            )}
             <span className="mid">
               <span className="dest">{a.dest || 'Destino'}</span>
               <span className="bar"><i className={fa.cls} style={{ width: `${pct}%` }} /></span>
