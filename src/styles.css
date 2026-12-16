@@ -79,6 +79,9 @@
   /* mapa: las teselas son siempre claras, así que sus capas usan colores fijos */
   --map-ink: #1c1c1e;
   --map-bg: #e5e5ea;
+  /* estética de cómic de los mapas (misma paleta que mapShared.ts y el bus 3D) */
+  --p5-red: #e5101b;
+  --p5-ink: #0b0b0b;
 
   /* tipografía */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
@@ -914,35 +917,57 @@ ol.route.line-route { margin-bottom: var(--s5); }
   font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .live-map-note::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--now); }
-/* estimada: borde discontinuo y punto hueco, igual que el marcador */
-.live-map-note.is-estimated { outline: 1.5px dashed var(--label); outline-offset: -4px; }
-.live-map-note.is-estimated::before { background: transparent; box-shadow: inset 0 0 0 2px var(--label); }
 .live-map-recenter {
   position: absolute; z-index: 2; right: 10px; bottom: 10px; width: 48px; height: 48px; display: grid; place-items: center;
   border-radius: 50%; color: var(--accent);
 }
-.live-bus-icon { background: none; border: 0; }
+.live-bus-icon, .live-bus3d-icon, .p5-mark { background: none; border: 0; }
+/* respaldo 2D del bus: etiqueta roja inclinada con contorno negro y sombra dura de cómic */
 .live-bus {
-  position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px;
-  padding: 5px 11px 5px 8px; border-radius: var(--r-pill); white-space: nowrap;
-  background: rgba(28, 28, 30, .88); color: #fff; border: 2px solid #fff;
-  -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .2);
-  font-family: var(--font-num); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+  position: absolute; transform: translate(-50%, -50%) skewX(-10deg); display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 11px 4px 8px; white-space: nowrap;
+  background: var(--p5-red); color: #fff; border: 2.5px solid var(--p5-ink); box-shadow: 3px 3px 0 var(--p5-ink);
+  font-family: var(--font); font-size: 15px; font-weight: 900; font-style: italic; font-variant-numeric: tabular-nums;
 }
-.live-bus b { font-weight: 700; }
-.live-bus.is-estimated { background: rgba(255, 255, 255, .94); color: var(--map-ink); border: 2px dashed var(--map-ink); }
-.leaflet-container .leaflet-tooltip { font-family: var(--font); font-size: var(--fs-xs); font-weight: 600; color: var(--map-ink); border: 0; border-radius: var(--r-sm); box-shadow: 0 4px 14px rgba(0, 0, 0, .16); }
-.leaflet-container .live-map-stop-label { padding: 4px 10px; border-radius: var(--r-pill); background: var(--map-ink); color: #fff; font-weight: 700; }
-.leaflet-container .live-map-stop-label.leaflet-tooltip-top::before { border-top-color: var(--map-ink); }
+.live-bus b { font-weight: 900; }
+.live-bus.is-estimated { background: #fff; color: var(--p5-ink); border-style: dashed; }
+/* autobús 3D (three.js): contenedor cuadrado centrado en la posición; el canvas no capta toques */
+.bus3d { position: absolute; left: 50%; top: 50%; width: 88px; height: 88px; transform: translate(-50%, -50%); pointer-events: none; background: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .3)); }
+.bus3d-canvas { display: block; width: 100%; height: 100%; pointer-events: none; transition: opacity var(--t-fast); }
+/* estimada: bus y estallido en gris y atenuados */
+.bus3d-canvas.is-estimated { opacity: .68; }
 
-/* atribución de OSM: cápsula de cristal claro (las teselas siempre son claras) */
-.leaflet-container .leaflet-top.leaflet-right .leaflet-control-attribution {
-  margin: 8px 10px 0 0; padding: 2px 8px; border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  color: #3c3c43; font-size: 10px;
+/* marcas de parada en HTML: estrella (favorita) y estallido (la tuya / seleccionada), con contorno negro */
+.p5-star, .p5-burst { position: relative; display: block; width: 100%; height: 100%; background: var(--p5-ink); }
+.p5-star::before, .p5-burst::before, .p5-burst::after { content: ''; position: absolute; clip-path: inherit; }
+.p5-star { clip-path: polygon(50% 0, 62% 33%, 98% 35%, 70% 57%, 80% 93%, 50% 72%, 20% 93%, 30% 57%, 2% 35%, 38% 33%); }
+.p5-star::before { inset: 4px; background: var(--p5-red); }
+.p5-burst {
+  clip-path: polygon(50% 0, 59.1% 16.2%, 72.5% 11%, 71.9% 28.1%, 90.7% 26.5%, 83.8% 40.9%, 100% 50%, 79.9% 58%, 89% 72.5%, 74.7% 74.7%, 73.5% 90.7%, 58% 79.9%,
+    50% 100%, 40.9% 83.8%, 27.5% 89%, 28.1% 71.9%, 9.3% 73.5%, 16.2% 59.1%, 0 50%, 20.1% 42%, 11% 27.5%, 25.3% 25.3%, 26.5% 9.3%, 42% 20.1%);
 }
-.leaflet-container .leaflet-control-attribution a { color: #0062cc; }
+.p5-burst::before { inset: 3px; background: #fff; }
+.p5-burst::after { inset: 6px; background: var(--p5-red); }
+
+/* etiquetas de Leaflet: caja negra recortada en diagonal, texto blanco y filo rojo (sin flecha) */
+.leaflet-container .leaflet-tooltip {
+  padding: 4px 12px 6px; border: 0; border-radius: 0; background: var(--p5-ink); color: #fff; box-shadow: inset 0 -3px 0 var(--p5-red);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  font-family: var(--font); font-size: var(--fs-xs); font-weight: 700;
+}
+.leaflet-container .leaflet-tooltip::before { display: none; }
+.leaflet-container .live-map-stop-label { font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+
+/* atribución de OSM: etiqueta negra inclinada, siempre legible sobre las teselas tratadas */
+.leaflet-container .leaflet-top.leaflet-right .leaflet-control-attribution {
+  margin: 8px 12px 0 0; padding: 2px 9px; border-radius: 0; transform: skewX(-10deg);
+  background: var(--p5-ink); color: #fff; font-size: 10px; font-weight: 600;
+}
+.leaflet-container .leaflet-control-attribution a { color: #ff8a8f; }
+/* por si algún mapa activa los controles de zoom: teclas negras inclinadas con borde rojo */
+.leaflet-container .leaflet-bar { border: 2px solid var(--p5-ink); border-radius: 0; box-shadow: 3px 3px 0 var(--p5-ink); }
+.leaflet-container .leaflet-bar a { border-radius: 0; background: var(--p5-ink); color: #fff; border-bottom-color: var(--p5-red); font-weight: 900; }
+.leaflet-container .leaflet-bar a:hover, .leaflet-container .leaflet-bar a:focus-visible { background: var(--p5-red); color: #fff; }
 
 /* ---------- cercanas ---------- */
 .nearby-hero {
@@ -1004,9 +1029,11 @@ ol.route.line-route { margin-bottom: var(--s5); }
 .err.map-failed { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--map-h); margin: 0; border-radius: var(--r-card); text-align: center; }
 .map-failed ~ .map-locate, .map-failed ~ .map-notices { display: none; }
 
-/* en modo oscuro las teselas claras se atenúan para no deslumbrar */
+/* teselas de OSM en blanco y negro con un leve viraje rojo: calles y nombres siguen siendo legibles.
+   En modo oscuro se invierten (fondo casi negro, rótulos claros) y se bajan un poco de brillo */
+.leaflet-tile-pane { filter: grayscale(1) contrast(1.12) sepia(.22) hue-rotate(-38deg) saturate(1.6); }
 @media (prefers-color-scheme: dark) {
-  .leaflet-tile-pane { filter: brightness(.82) contrast(1.05) saturate(.9); }
+  .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.88) contrast(1.08) sepia(.22) hue-rotate(-38deg) saturate(1.6); }
 }
 
 .map-notices { position: absolute; z-index: 2; top: 38px; left: 10px; right: 10px; display: flex; flex-direction: column; align-items: center; gap: var(--s2); max-height: calc(100% - var(--dock) - 80px); pointer-events: none; }
@@ -1107,6 +1134,24 @@ ol.route.line-route { margin-bottom: var(--s5); }
 .cloud-nudge-open svg:last-child { flex: none; color: var(--muted); opacity: .6; }
 .cloud-nudge-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; color: var(--muted); }
 .cloud-nudge-close:active { background: var(--row-press); }
+
+/* ---------- controles sobre los mapas: placas negras inclinadas con contorno y sombra dura ---------- */
+.live-map-note, .map-hint {
+  border-radius: 0; background: var(--p5-ink); color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 3px 3px 0 var(--p5-red); transform: skewX(-8deg);
+}
+.live-map-note { font-weight: 700; }
+.live-map-note::before { border-radius: 0; background: var(--p5-red); transform: rotate(45deg); box-shadow: 0 0 0 1.5px #fff; }
+/* estimada: rombo hueco y texto en cursiva, como el marcador gris */
+.live-map-note.is-estimated { outline: 0; font-style: italic; }
+.live-map-note.is-estimated::before { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+.live-map-recenter, .map-locate {
+  border-radius: 0; background: var(--p5-red); color: #fff; border: 2.5px solid var(--p5-ink);
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 4px 4px 0 var(--p5-ink); transform: skewX(-8deg);
+}
+.live-map-recenter:active, .map-locate:active { transform: skewX(-8deg) scale(.9); }
+.live-map-recenter:hover, .map-locate:hover { filter: brightness(1.08); }
+.live-map-recenter:focus-visible, .map-locate:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 4px 4px 0 var(--p5-ink), 0 0 0 7px var(--p5-ink); }
 
 /* movimiento reducido: se anula cualquier animación o transición (por eso el !important);
    la aparición de la barra superior va ligada al scroll, no es movimiento, y se conserva */

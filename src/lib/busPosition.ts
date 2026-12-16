@@ -180,3 +180,34 @@ export function followBus(list: Arrival[] | undefined, bus: Arrival, t: number, 
   }
   return best && Math.abs(best.eta - expected) <= tol ? best : null
 }
+
+// Por debajo de esta distancia dos puntos se consideran el mismo: no dan rumbo.
+const SAME_POINT_M = 1
+
+// Rumbo de brújula de a hacia b (0 = norte, 90 = este), en el plano local: a escala de ciudad basta.
+// null si están en el mismo punto.
+export function bearing(a: LatLon, b: LatLon): number | null {
+  if (haversine(a, b) < SAME_POINT_M) return null
+  const dx = (b.lon - a.lon) * Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180)
+  const dy = b.lat - a.lat
+  return ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360
+}
+
+// Hacia dónde mira el bus pintado en `at`: hacia la siguiente parada del recorrido con coordenadas que no
+// sea su propio punto (sobre una parada, el tramo que sigue). Sin tramo conocido (idx < 0, p. ej. un GPS
+// fuera del recorrido), hacia la parada del usuario. Si el recorrido no da rumbo, el de su último
+// desplazamiento desde `prev`. null si nada lo da: el llamador conserva el rumbo que tuviera.
+export function busHeading(stops: RouteStop[], userIdx: number, at: RoutePoint, prev?: LatLon | null): number | null {
+  if (at.idx < 0) {
+    const user = stops[userIdx]?.pos
+    const h = user ? bearing(at.pos, user) : null
+    if (h !== null) return h
+  } else {
+    for (let i = at.idx + 1; i < stops.length; i++) {
+      const b = stops[i].pos
+      const h = b ? bearing(at.pos, b) : null
+      if (h !== null) return h
+    }
+  }
+  return prev ? bearing(prev, at.pos) : null
+}

@@ -68,7 +68,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
   }, [route, dist, eta, gpsLat, gpsLon, since, now])
   const busIdx = fix ? fix.idx : -1
   const r = useMemo(() => (route ? { ...route, busIdx } : null), [route, busIdx])
-  const busOnMap: BusOnMap | null = fix ? { pos: fix.pos, estimated: fix.source !== 'gps' } : null
+  const busOnMap: BusOnMap | null = fix ? { pos: fix.pos, idx: fix.idx, estimated: fix.source !== 'gps' } : null
   const hasPos = busOnMap !== null
   const mode: SheetView = view ?? 'list'
 

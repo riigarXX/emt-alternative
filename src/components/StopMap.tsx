@@ -4,7 +4,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { SOL, stopsInBounds } from '../lib/logic'
 import type { GeoPos, LatLon, LocatedStop, MapMemory, Stop } from '../lib/types'
-import { TILE_OPTIONS, TILES } from './mapShared'
+import { BURST_BIG_ICON, FAV_ICON, ME_ACCURACY, ME_DOT, ME_HALO, STOP_MARK, TILE_OPTIONS, TILES } from './mapShared'
 
 const MIN_ZOOM = 15 // más lejos habría cientos de paradas amontonadas
 const MAX_MARKERS = 150
@@ -12,13 +12,9 @@ const DEFAULT_ZOOM = 16
 const USER_ZOOM = 17
 const TAP_RADIUS_PX = 26
 
-// Los marcadores se pintan en canvas, así que sus colores no pueden venir del CSS.
-// Misma paleta que styles.css (colores de sistema iOS): parada como aro azul hueco, favorita amarilla con borde
-// oscuro, seleccionada rellena en oscuro y "tú" como el punto azul macizo con aro blanco de iOS (forma distinta a las paradas).
-const STOP: L.CircleMarkerOptions = { radius: 7, color: '#0071e3', weight: 3, fillColor: '#ffffff', fillOpacity: 1 }
-const FAV: L.CircleMarkerOptions = { ...STOP, radius: 9, color: '#1c1c1e', weight: 2.5, fillColor: '#ffcc00' }
-const SELECTED: L.CircleMarkerOptions = { ...STOP, radius: 12, color: '#ffffff', weight: 4, fillColor: '#1c1c1e' }
-const ME = { radius: 8, color: '#fff', weight: 3, fillColor: '#007aff', fillOpacity: 1 } satisfies L.CircleMarkerOptions
+// Paradas como círculos en canvas (baratos, hasta 150); solo las favoritas (estrella roja) y la
+// seleccionada (estallido grande) son iconos HTML, que son pocos. "Tú" es un punto negro con halo rojo.
+const STOP: L.CircleMarkerOptions = { ...STOP_MARK, radius: 7 }
 
 const isLocated = (s: Stop | undefined): s is LocatedStop => Boolean(s && Number.isFinite(s.lat))
 
@@ -114,8 +110,9 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     if (isLocated(selected)) list.push(selected)
     shown.current = list
     for (const s of list) {
-      const style = s.id === selected?.id ? SELECTED : isFav(s.id) ? FAV : STOP
-      L.circleMarker([s.lat, s.lon], { ...style, interactive: false }).addTo(layer)
+      if (s.id === selected?.id) L.marker([s.lat, s.lon], { icon: BURST_BIG_ICON, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(layer)
+      else if (isFav(s.id)) L.marker([s.lat, s.lon], { icon: FAV_ICON, interactive: false, keyboard: false }).addTo(layer)
+      else L.circleMarker([s.lat, s.lon], STOP).addTo(layer)
     }
   }, [moves, stops, selected, isFav])
 
@@ -125,8 +122,9 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     layer.clearLayers()
     if (!userPos) return
     const at: L.LatLngTuple = [userPos.lat, userPos.lon]
-    if (userPos.accuracy) L.circle(at, { radius: userPos.accuracy, weight: 1, color: ME.fillColor, fillOpacity: 0.12, interactive: false }).addTo(layer)
-    L.circleMarker(at, { ...ME, interactive: false }).addTo(layer)
+    if (userPos.accuracy) L.circle(at, { ...ME_ACCURACY, radius: userPos.accuracy }).addTo(layer)
+    L.circleMarker(at, ME_HALO).addTo(layer)
+    L.circleMarker(at, ME_DOT).addTo(layer)
   }, [userPos])
 
   // primera vez que hay posición útil: centrar en ella

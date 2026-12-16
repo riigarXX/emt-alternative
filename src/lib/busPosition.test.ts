@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseBusFix, followBus, GPS_AGREE_M, liveRest, placeBus, routePoint } from './busPosition'
+import { bearing, busHeading, chooseBusFix, followBus, GPS_AGREE_M, liveRest, placeBus, routePoint } from './busPosition'
 import { haversine } from './geo'
 import { MAX_EXTRAPOLATE_MS, NO_ETA } from './logic'
 import type { Arrival, LatLon, RouteStop } from './types'
@@ -178,5 +178,71 @@ describe('followBus', () => {
     expect(followBus([arr(700)], arr(60), 0, 300000)).toBeNull()
     expect(followBus([], arr(60), 0, 10000)).toBeNull()
     expect(followBus(undefined, arr(60), 0, 10000)).toBeNull()
+  })
+})
+
+describe('bearing', () => {
+  const o: LatLon = { lat: 40.4, lon: -3.7 }
+  it('los cuatro puntos cardinales', () => {
+    expect(bearing(o, { lat: 40.401, lon: -3.7 })).toBeCloseTo(0, 6)
+    expect(bearing(o, { lat: 40.4, lon: -3.699 })).toBeCloseTo(90, 6)
+    expect(bearing(o, { lat: 40.399, lon: -3.7 })).toBeCloseTo(180, 6)
+    expect(bearing(o, { lat: 40.4, lon: -3.701 })).toBeCloseTo(270, 6)
+  })
+
+  it('corrige la longitud por la latitud: la diagonal en metros da 45°', () => {
+    const dLon = 0.001 / Math.cos((40.4005 * Math.PI) / 180)
+    expect(bearing(o, { lat: 40.401, lon: -3.7 + dLon })).toBeCloseTo(45, 1)
+  })
+
+  it('el mismo punto no da rumbo', () => {
+    expect(bearing(o, { ...o })).toBeNull()
+  })
+})
+
+describe('busHeading', () => {
+  // en L: hacia el norte hasta la parada 2 y después hacia el este
+  const ele: RouteStop[] = [
+    { id: '0', name: 'P0', pos: { lat: 40.4, lon: LON } },
+    { id: '1', name: 'P1', pos: { lat: 40.401, lon: LON } },
+    { id: '2', name: 'P2', pos: { lat: 40.402, lon: LON } },
+    { id: '3', name: 'P3', pos: { lat: 40.402, lon: LON + 0.001 } },
+    { id: '4', name: 'P4', pos: { lat: 40.402, lon: LON + 0.002 } },
+  ]
+
+  it('a mitad de tramo mira a la siguiente parada', () => {
+    expect(busHeading(ele, 4, { pos: { lat: 40.4005, lon: LON }, idx: 0 })).toBeCloseTo(0, 6)
+    expect(busHeading(ele, 4, { pos: { lat: 40.402, lon: LON + 0.0005 }, idx: 2 })).toBeCloseTo(90, 6)
+  })
+
+  it('sobre una parada usa el tramo siguiente', () => {
+    // sobre la parada que acaba de pasar (posición aproximada)
+    expect(busHeading(ele, 4, { pos: ele[2].pos!, idx: 2 })).toBeCloseTo(90, 6)
+    // al final del tramo, ya en la parada siguiente: el tramo que sale de ella
+    expect(busHeading(ele, 4, { pos: ele[2].pos!, idx: 1 })).toBeCloseTo(90, 6)
+  })
+
+  it('hacia el sur y el oeste en un recorrido de vuelta', () => {
+    const vuelta = [...ele].reverse()
+    expect(busHeading(vuelta, 4, { pos: { lat: 40.402, lon: LON + 0.0015 }, idx: 0 })).toBeCloseTo(270, 6)
+    expect(busHeading(vuelta, 4, { pos: { lat: 40.4015, lon: LON }, idx: 2 })).toBeCloseTo(180, 6)
+  })
+
+  it('salta los tramos de longitud cero y las paradas sin coordenadas', () => {
+    const raro: RouteStop[] = [ele[0], ele[1], { ...ele[1], id: '1b' }, { id: 'x', name: 'X', pos: null }, ele[3]]
+    expect(busHeading(raro, 4, { pos: ele[1].pos!, idx: 1 })).toBeCloseTo(bearing(ele[1].pos!, ele[3].pos!)!, 6)
+  })
+
+  it('sin tramo conocido mira a la parada del usuario', () => {
+    expect(busHeading(ele, 2, { pos: { lat: 40.4, lon: LON + 0.0001 }, idx: -1 })).toBeCloseTo(bearing({ lat: 40.4, lon: LON + 0.0001 }, ele[2].pos!)!, 6)
+  })
+
+  it('sin geometría usa el último desplazamiento, y si tampoco lo hay devuelve null', () => {
+    const solo: RouteStop[] = [ele[0], { id: 'y', name: 'Y', pos: null }]
+    const at = { pos: ele[0].pos!, idx: 0 }
+    expect(busHeading(solo, 1, at, { lat: 40.4, lon: LON + 0.001 })).toBeCloseTo(270, 6)
+    expect(busHeading(solo, 1, at)).toBeNull()
+    expect(busHeading(solo, 1, at, ele[0].pos)).toBeNull()
+    expect(busHeading([], 0, { pos: ele[0].pos!, idx: -1 })).toBeNull()
   })
 })

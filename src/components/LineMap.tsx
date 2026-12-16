@@ -4,18 +4,14 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { SOL } from '../lib/logic'
 import type { GeoPos, RouteStop } from '../lib/types'
-import { escapeHtml, TILE_OPTIONS, TILES } from './mapShared'
+import {
+  BURST_ICON, BURST_LABEL_OFFSET, END_MARK, escapeHtml, ME_DOT, ME_HALO, ROUTE_CASING, ROUTE_RED, STOP_MARK, TILE_OPTIONS, TILES,
+} from './mapShared'
 
 const PAD: L.PointTuple = [32, 32]
 const FIT_MAX_ZOOM = 16
 const TAP_RADIUS_PX = 26
 
-// Se pinta en SVG: los colores no pueden venir del CSS. Misma paleta que el mapa del bus en vivo.
-const ROUTE_LINE: L.PolylineOptions = { color: '#007aff', weight: 5, opacity: 0.85, interactive: false, lineCap: 'round', lineJoin: 'round' }
-const STOP_DOT: L.CircleMarkerOptions = { radius: 6, color: '#007aff', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false }
-const END_DOT: L.CircleMarkerOptions = { ...STOP_DOT, radius: 8, fillColor: '#007aff' }
-const REF_DOT: L.CircleMarkerOptions = { radius: 9, color: '#fff', weight: 3, fillColor: '#1c1c1e', fillOpacity: 1, interactive: false }
-const ME: L.CircleMarkerOptions = { radius: 8, color: '#fff', weight: 3, fillColor: '#007aff', fillOpacity: 1, interactive: false }
 
 interface Props {
   stops: RouteStop[]
@@ -98,16 +94,18 @@ export default function LineMap({ stops, line, refIdx, refLabel, userPos, onOpen
     const layer = routeLayer.current
     if (!layer) return
     layer.clearLayers()
-    L.polyline(stops.flatMap((s): L.LatLngTuple[] => (s.pos ? [[s.pos.lat, s.pos.lon]] : [])), ROUTE_LINE).addTo(layer)
+    const line = stops.flatMap((s): L.LatLngTuple[] => (s.pos ? [[s.pos.lat, s.pos.lon]] : []))
+    L.polyline(line, ROUTE_CASING).addTo(layer)
+    L.polyline(line, ROUTE_RED).addTo(layer)
     const last = stops.length - 1
     stops.forEach((s, i) => {
       if (!s.pos || i === refIdx) return
-      L.circleMarker([s.pos.lat, s.pos.lon], i === 0 || i === last ? END_DOT : STOP_DOT).addTo(layer)
+      L.circleMarker([s.pos.lat, s.pos.lon], i === 0 || i === last ? END_MARK : STOP_MARK).addTo(layer)
     })
     const ref = stops[refIdx]?.pos
     if (ref) {
-      L.circleMarker([ref.lat, ref.lon], REF_DOT)
-        .bindTooltip(escapeHtml(refLabel), { direction: 'top', offset: [0, -10], permanent: true, className: 'live-map-stop-label' })
+      L.marker([ref.lat, ref.lon], { icon: BURST_ICON, interactive: false, keyboard: false })
+        .bindTooltip(escapeHtml(refLabel), { direction: 'top', offset: BURST_LABEL_OFFSET, permanent: true, className: 'live-map-stop-label' })
         .addTo(layer)
     }
   }, [stops, refIdx, refLabel])
@@ -116,7 +114,9 @@ export default function LineMap({ stops, line, refIdx, refLabel, userPos, onOpen
     const layer = meLayer.current
     if (!layer) return
     layer.clearLayers()
-    if (userPos) L.circleMarker([userPos.lat, userPos.lon], ME).addTo(layer)
+    if (!userPos) return
+    L.circleMarker([userPos.lat, userPos.lon], ME_HALO).addTo(layer)
+    L.circleMarker([userPos.lat, userPos.lon], ME_DOT).addTo(layer)
   }, [userPos])
 
   return (
