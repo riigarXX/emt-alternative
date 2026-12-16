@@ -140,7 +140,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
 
         <div className="sheet-body">
           <div className={`sheet-eta ${stale ? 'is-stale' : ''}`}>
-            <span className={`eta big ${f.cls}`}><b>{f.num}</b>{f.unit && <small>{f.unit}</small>}</span>
+            <span className={`eta big ${f.cls}`}><b key={f.num}>{f.num}</b>{f.unit && <small>{f.unit}</small>}</span>
             <span className="eta-info">
               <strong>{fmtDist(dist)}</strong>
               <small>hasta tu parada{bus.bus ? ` · bus ${bus.bus}` : ''}</small>

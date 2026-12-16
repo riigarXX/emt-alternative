@@ -2,7 +2,7 @@
 // Las llamadas a la API de la EMT nunca se cachean (los tiempos son en vivo).
 // Otros orígenes (Supabase, Google, teselas del mapa) no se interceptan: el login y su
 // redirección van siempre directos a la red.
-const CACHE = 'bus-madrid-v8'
+const CACHE = 'bus-madrid-v9'
 // Estado del aviso de llegada (ver push más abajo): no es caché de la app y sobrevive a los cambios de versión.
 const ALERT_STATE = 'bus-alert-state'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/icon-maskable-192.png', '/icon-maskable-512.png']

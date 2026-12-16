@@ -3,25 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0b0b0b" />
   <title>Política de privacidad · Bus Madrid</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <style>
-    :root { --bg: #f2f2f7; --card: #fff; --ink: #000; --muted: #6c6c70; --accent: #0062cc; --sep: rgba(60,60,67,.18); }
-    @media (prefers-color-scheme: dark) { :root { --bg: #000; --card: #1c1c1e; --ink: #fff; --muted: #a1a1a6; --accent: #4da3ff; --sep: rgba(84,84,88,.6); } }
+    /* misma identidad que la app (docs/diseno.md): tinta, papel recortado y rojo; sin fuentes externas */
+    :root { --ink: #0b0b0b; --paper: #fff; --red: #e5101b; --red-on-ink: #ff4d55; --red-on-paper: #c8000f; --muted: #b5b5b5; --muted-paper: #555;
+      --display: Impact, "Anton", "Arial Narrow Bold", "Arial Narrow", system-ui, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    body {
+      margin: 0; color: #fff; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+      background: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.6px) 0 0 / 7px 7px, var(--ink);
+    }
     main { max-width: 640px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
-    a { color: var(--accent); }
-    .back { display: inline-block; margin-bottom: 12px; text-decoration: none; font-size: 17px; }
-    h1 { font-size: 34px; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 6px; }
-    .updated { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
-    section { background: var(--card); border-radius: 22px; padding: 18px 20px; margin-bottom: 14px; }
-    h2 { font-size: 17px; margin: 0 0 8px; }
+    a { color: var(--red-on-paper); font-weight: 700; }
+    a:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+    .back {
+      display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 20px; padding: 0 16px;
+      background: var(--paper); color: var(--ink); text-decoration: none; transform: skewX(-8deg); box-shadow: 3px 3px 0 var(--red);
+      font-family: var(--display); font-weight: 400; font-size: 17px; letter-spacing: .04em; text-transform: uppercase;
+    }
+    .back:focus-visible { outline-color: #fff; }
+    h1 {
+      display: inline-block; margin: 0 0 14px; padding: 6px 18px 4px 12px; background: var(--paper); color: var(--ink);
+      font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1.1; letter-spacing: .03em; text-transform: uppercase;
+      transform: rotate(-2deg); box-shadow: 6px 6px 0 var(--red);
+    }
+    .updated { color: var(--muted); font-size: 14px; font-weight: 600; margin: 0 0 28px; }
+    section {
+      background: linear-gradient(225deg, transparent 16px, var(--paper) 16.5px); color: var(--ink);
+      padding: 18px 20px; margin-bottom: 22px; box-shadow: 7px 7px 0 var(--red);
+    }
+    h2 { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 400; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; margin: 0 0 10px; }
+    h2::before { content: ''; flex: none; width: 12px; height: 12px; background: var(--red); transform: skewX(-14deg); }
     p, ul { margin: 0 0 10px; }
     p:last-child, ul:last-child { margin-bottom: 0; }
     ul { padding-left: 20px; }
     li { margin-bottom: 4px; }
+    li::marker { color: var(--red-on-paper); }
   </style>
 </head>
 <body>

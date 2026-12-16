@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **12 tareas finalizadas** repartidas en **2 categorías**: ✅ 12 finalizadas.
+Hay **13 tareas finalizadas** repartidas en **2 categorías**: ✅ 13 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -22,7 +22,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
 | ✨ **Features** <br>`feature` | 8 | Funcionalidad nueva que el producto todavía no tiene. |
-| 🚀 **Mejoras** <br>`mejora` | 4 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| 🚀 **Mejoras** <br>`mejora` | 5 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
 | 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
@@ -77,7 +77,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez.
 >
-> **4** tareas · ✅ 4 finalizadas
+> **5** tareas · ✅ 5 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -85,5 +85,6 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | 1991f694-cdd0-42f3-a120-5fb5f8fa0388 | Limpieza del repo | Eliminar sh.exe.stackdump de la raíz y comprobar que dist/ está en .gitignore. Agentes implicados: implementador. dist/ y *.stackdump ya estaban en .gitignore; se borró el stackdump local. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 2f14cf1b-8bdc-4af7-9c0a-62cf6481e80a | Badge en el icono con minutos del aviso activo | Mostrar en el icono de la app los minutos del aviso activo usando la Badging API. Agentes implicados: implementador. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 1a6e930b-438d-4c14-8a85-a28f6e55f133 | Icono maskable propio | Crear public/icon-maskable-512.png (y 192) con margen de zona segura del 80 % y usarlo como purpose maskable en el manifest; añadir apple-touch-icon de 180×180. | estilista | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| ccb21920-42a2-4fe5-924a-85111604e1df | Rediseño completo con estética de cómic | Nueva identidad visual original inspirada en Persona 5 en toda la app: tokens, tipografía Anton (OFL), componentes, pantallas, páginas estáticas, animaciones con reduced-motion, icono y manifest. Guía en docs/diseno.md. | estilista | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- task-manager:end -->

@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "leaflet": "^1.9.4",
     "react": "^18.3.1",

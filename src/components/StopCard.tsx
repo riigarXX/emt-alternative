@@ -91,7 +91,7 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
               <span className="sub">{fmtDist(a.dist)}{fb ? ` · siguiente ${fb.num}${fb.unit ? ' ' + fb.unit : ''}` : ''}</span>
             </span>
             <span className={`eta ${fa.cls}`}>
-              <b>{fa.num}</b>
+              <b key={fa.num}>{fa.num}</b>
               {fa.unit && <small>{fa.unit}</small>}
             </span>
             <Icon d={I.chevron} size={18} />

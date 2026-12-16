@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2a22d6"/>
-  <g transform="translate(256 256) scale(.84) translate(-256 -265)">
-    <rect x="116" y="96" width="280" height="290" rx="48" fill="#fff"/>
-    <rect x="146" y="130" width="220" height="110" rx="18" fill="#2a22d6"/>
-    <rect x="146" y="262" width="220" height="14" rx="7" fill="#2a22d6" opacity=".25"/>
-    <circle cx="178" cy="324" r="22" fill="#2a22d6"/>
-    <circle cx="334" cy="324" r="22" fill="#2a22d6"/>
-    <rect x="150" y="386" width="52" height="48" rx="10" fill="#fff"/>
-    <rect x="310" y="386" width="52" height="48" rx="10" fill="#fff"/>
+  <rect width="512" height="512" fill="#0b0b0b"/>
+    <polygon points="0,372 512,182 512,262 0,452" fill="#e5101b"/>
+    <polygon points="0,470 512,280 512,294 0,484" fill="#fff"/>
+  <g transform="translate(256 256) scale(.7) translate(-277 -276)">
+    <polygon points="190,114 424,114 384,410 150,410" fill="#e5101b"/>
+    <polygon points="146,412 206,412 199,456 139,456" fill="#fff" stroke="#0b0b0b" stroke-width="14" stroke-linejoin="miter"/>
+    <polygon points="296,412 356,412 349,456 289,456" fill="#fff" stroke="#0b0b0b" stroke-width="14" stroke-linejoin="miter"/>
+    <polygon points="170,96 404,96 364,392 130,392" fill="#fff" stroke="#0b0b0b" stroke-width="18" stroke-linejoin="miter"/>
+    <polygon points="190,130 380,130 364,246 174,246" fill="#0b0b0b"/>
+    <polygon points="210,148 300,148 296,176 206,176" fill="#e5101b"/>
+    <polygon points="168,272 358,272 354,300 164,300" fill="#e5101b"/>
+    <polygon points="164,326 210,326 205,362 159,362" fill="#0b0b0b"/>
+    <polygon points="318,326 364,326 359,362 313,362" fill="#0b0b0b"/>
   </g>
 </svg>
