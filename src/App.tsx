@@ -5,7 +5,7 @@ import { Icon, I } from './components/Icon'
 import { Nearby, type NearbyMode } from './components/Nearby'
 import { RouteSheet } from './components/RouteSheet'
 import { Search } from './components/Search'
-import type { ScheduleTools, StopTools } from './components/StopView'
+import { StopView, type ScheduleTools, type StopTools } from './components/StopView'
 import { useArrivalAlert, type AlertOutcome } from './hooks/useArrivalAlert'
 import { useAuth } from './hooks/useAuth'
 import { readStack, useBackStack } from './hooks/useBackStack'
@@ -258,7 +258,10 @@ export default function App() {
 
   return (
     <div className="app">
-      {tab === 'favs' && (
+      {tab === 'favs' && openStop && (
+        <StopView stop={openStop} fav={isFav(openStop.id)} onToggleFav={() => toggleFav(openStop)} onBack={nav.back} onOpenRoute={pushRoute} tools={tools} />
+      )}
+      {tab === 'favs' && !openStop && (
         <Favorites
           favs={favs}
           editing={editing}
@@ -270,6 +273,10 @@ export default function App() {
           account={auth.enabled ? { user: auth.user, loading: auth.loading, onOpen: () => nav.push({ type: 'account', tab }) } : null}
           tools={tools}
           geo={geo}
+          recents={recents}
+          isFav={isFav}
+          toggleFav={toggleFav}
+          onOpenStop={pushStop}
         />
       )}
       {tab === 'search' && (

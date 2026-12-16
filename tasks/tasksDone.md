@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **7 tareas finalizadas** repartidas en **2 categorías**: ✅ 7 finalizadas.
+Hay **8 tareas finalizadas** repartidas en **2 categorías**: ✅ 8 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -21,7 +21,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 6 | Funcionalidad nueva que el producto todavía no tiene. |
+| ✨ **Features** <br>`feature` | 7 | Funcionalidad nueva que el producto todavía no tiene. |
 | 🚀 **Mejoras** <br>`mejora` | 1 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
@@ -59,7 +59,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **6** tareas · ✅ 6 finalizadas
+> **7** tareas · ✅ 7 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -69,6 +69,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | c55ce2bb-dfba-4d08-b101-212645ea0781 | Incidencias de la EMT | Mostrar desvíos, cortes y avisos en la parada y la línea; requiere permitir el endpoint de incidencias de MobilityLabs en el proxy (api/_emt.ts). Agentes implicados: implementador, estilista. Implementado vía Text_IncidencesRequired_YN en arrives (sin cambiar el proxy). Pendiente verificar en producción el formato real de la respuesta. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 45c263b7-360c-4835-81aa-2f82ab30c35b | Favoritos contextuales | Ordenar/destacar favoritos por cercanía y franja horaria. Agentes implicados: implementador, estilista. Cercanía ≤400 m (sin pedir permiso) y franjas mañana/tarde/noche por favorito; sin distinción laborables/fin de semana. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 22c6923b-9c6d-445b-9fc5-5b55d2e72996 | Avisos recurrentes | Avisos de llegada programados (p. ej. laborables a las 8:10) además del aviso único actual (que caduca a 60 min); afecta a Supabase (push_alerts, cron, Edge Function push-alerts). Agentes implicados: implementador, estilista. Requiere ejecutar supabase/migrations/0005_push_schedules.sql y redesplegar la Edge Function push-alerts (ver README). | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| ca1c9e10-407a-417d-bc08-c3a751bd8ba4 | Onboarding e invitación a instalar | Primera vez sin favoritos: proponer paradas cercanas y guía para instalar la PWA (beforeinstallprompt en Android, instrucciones en iOS, necesario para push). Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras

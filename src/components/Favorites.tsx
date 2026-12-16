@@ -2,15 +2,18 @@ import { useMemo, useRef, useState } from 'react'
 import { useArrivals } from '../hooks/useArrivals'
 import type { AuthUser } from '../hooks/useAuth'
 import type { Geolocation } from '../hooks/useGeolocation'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useNearFavs } from '../hooks/useNearFavs'
 import { contextualOrder, keepOrder, slotAt, SLOT_LABEL, type Highlight, type Ranked } from '../lib/contextual'
 import { cleanAlias, MAX_ALIAS, SLOTS } from '../lib/favorites'
 import { buzz, fmtDist } from '../lib/format'
-import type { Fav, RouteParams, Schedule, Slot } from '../lib/types'
+import type { Fav, RouteParams, Schedule, Slot, Stop } from '../lib/types'
 import { Avatar } from './AccountSheet'
 import { AlertPicker } from './AlertPicker'
+import { FirstSteps } from './FirstSteps'
 import { Icon, I } from './Icon'
+import { InstallCard } from './InstallHelp'
 import { LineChip } from './LineChip'
 import { LiveStatus } from './LiveStatus'
 import { ScheduleList } from './ScheduleList'
@@ -37,9 +40,13 @@ interface Props {
   account: AccountEntry | null
   tools: StopTools
   geo: Geolocation
+  recents: Stop[]
+  isFav: (id: string) => boolean
+  toggleFav: (s: Stop) => void
+  onOpenStop: (s: Stop) => void
 }
 
-export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account, tools, geo }: Props) {
+export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account, tools, geo, recents, isFav, toggleFav, onOpenStop }: Props) {
   const { data, busy, now, refresh } = useArrivals(favs)
   const [nudgeDismissed, setNudgeDismissed] = useLocalStorage('bus.cloudNudge.dismissed', false)
   // un solo selector de aviso abierto a la vez; en modo edición no se muestra
@@ -49,7 +56,10 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
     const fav = favs.find((f) => f.id === sc.stopId)
     return fav?.alias || fav?.name || sc.stopName || `Parada ${sc.stopId}`
   }
-  const showNudge = Boolean(account && !account.loading && !account.user && favs.length > 0 && !nudgeDismissed)
+  // si tocan a la vez, la invitación a instalar va primero y la de la nube espera a otra visita
+  const install = useInstallPrompt()
+  const showInstall = !editing && install.shouldOffer(favs.length > 0)
+  const showNudge = Boolean(account && !account.loading && !account.user && favs.length > 0 && !nudgeDismissed) && !showInstall && !install.seen
 
   // Orden de presentación: destaca arriba lo cercano y lo de la franja actual sin tocar el orden
   // guardado. `now` avanza cada segundo, pero solo se recalcula al cambiar de franja o de posición.
@@ -94,6 +104,7 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
       </header>
 
       <main>
+        {showInstall && <InstallCard />}
         {showNudge && account && (
           <div className="cloud-nudge" role="note">
             <button className="cloud-nudge-open" onClick={() => { buzz(); account.onOpen() }}>
@@ -107,11 +118,7 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
           </div>
         )}
         {!favs.length ? (
-          <div className="empty">
-            <h2>Aún no tienes favoritos</h2>
-            <p>Busca una parada por número o nombre y pulsa la estrella para ver aquí cuándo llega tu bus.</p>
-            <button className="primary" onClick={goSearch}><Icon d={I.search} size={20} /> Buscar parada</button>
-          </div>
+          <FirstSteps geo={geo} recents={recents} isFav={isFav} toggleFav={toggleFav} onOpenStop={onOpenStop} goSearch={goSearch} />
         ) : (
           shown.map(({ fav: f, reason }) => {
             const open = !editing && picking === f.id

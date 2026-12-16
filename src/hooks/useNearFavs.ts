@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getStops } from '../lib/api'
 import type { Fav, GeoPos, LatLon } from '../lib/types'
-import type { Geolocation } from './useGeolocation'
-
-// Sin la API de permisos no se sabe si pedir la ubicación abriría el diálogo: en ese caso no se pide.
-async function geoGranted(): Promise<boolean> {
-  try {
-    return (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted'
-  } catch {
-    return false
-  }
-}
+import { geoGranted, type Geolocation } from './useGeolocation'
 
 /*
  * Posición y coordenadas para destacar los favoritos cercanos, sin pedir nunca permiso: solo se

@@ -222,10 +222,10 @@ h1, h2, h3, p { margin: 0; }
 }
 
 /* pulsación con muelle */
-.icon-btn, .primary, .retry, .star, .del, .map-locate, .live-map-recenter, .segmented button, .sheet-toggle button, .account-google {
+.icon-btn, .primary, .first-steps-alt, .retry, .star, .del, .map-locate, .live-map-recenter, .segmented button, .sheet-toggle button, .account-google {
   transition: transform var(--t-press) var(--spring), background-color var(--t-fast), color var(--t-fast), opacity var(--t-fast);
 }
-.primary:active, .retry:active, .account-google:active, .segmented button:active, .sheet-toggle button:active { transform: scale(.96); }
+.primary:active, .first-steps-alt:active, .retry:active, .account-google:active, .segmented button:active, .sheet-toggle button:active { transform: scale(.96); }
 .icon-btn:active, .star:active, .del:active, .map-locate:active, .live-map-recenter:active { transform: scale(.9); }
 
 /* ---------- barra de navegación ---------- */
@@ -1134,6 +1134,46 @@ ol.route.line-route { margin-bottom: var(--s5); }
 .cloud-nudge-open svg:last-child { flex: none; color: var(--muted); opacity: .6; }
 .cloud-nudge-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; color: var(--muted); }
 .cloud-nudge-close:active { background: var(--row-press); }
+
+/* invitación a instalar: tarjeta como el aviso de la nube, con la acción abajo a la derecha */
+.install-card { display: flex; flex-direction: column; margin-bottom: var(--s5); padding: var(--s3) var(--s4) var(--s4) var(--s3); border-radius: var(--r-lg); background: var(--surface); }
+.install-card-head { display: flex; align-items: flex-start; gap: var(--s3); }
+.install-card-head > svg:first-child { flex: none; width: 32px; height: 32px; padding: 6px; border-radius: 8px; background: var(--accent-fill); color: #fff; }
+.install-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 6px; }
+.install-card-text strong { font-size: var(--fs-md); font-weight: 600; line-height: 20px; letter-spacing: -.01em; }
+.install-card-text span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
+.install-card-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px calc(-1 * var(--s3)) 0 0; border-radius: 50%; color: var(--muted); }
+.install-card-close:active { background: var(--row-press); }
+.install-card .install-help { margin-top: var(--s3); padding-left: 44px; }
+@media (max-width: 359px) { .install-card .install-help { padding-left: var(--s1); } }
+.install-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); margin-top: var(--s3); }
+.primary.install-card-cta { min-height: 40px; padding: 0 var(--s5); font-size: var(--fs-md); }
+
+/* pasos para añadirla a la pantalla de inicio (tarjeta y selector de avisos) */
+.install-steps { display: flex; flex-direction: column; gap: var(--s2); margin: 0; padding: 0; list-style: none; counter-reset: install-step; }
+.install-steps li {
+  display: grid; grid-template-columns: auto 20px 1fr; align-items: start; column-gap: var(--s2);
+  font-size: var(--fs-md); line-height: 1.4; counter-increment: install-step;
+}
+.install-steps li::before { content: counter(install-step) "."; min-width: 1ch; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.install-steps svg { margin-top: 1px; color: var(--accent-text); }
+.install-steps span { min-width: 0; }
+.install-steps b { font-weight: 600; }
+.install-help-note { margin-top: var(--s2); color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
+.install-help-toggle {
+  align-self: flex-start; min-height: 44px; margin: calc(-1 * var(--s2)) 0 calc(-1 * var(--s1)) calc(-1 * var(--s2)); padding: 0 var(--s2);
+  border-radius: var(--r-sm); color: var(--accent-text); font-size: var(--fs-md); font-weight: 500; transition: opacity var(--t-fast);
+}
+.install-help-toggle:active { opacity: .5; }
+.install-help-toggle:focus-visible { outline-offset: -2px; }
+
+/* primeros pasos: el vacío de favoritos, con listas debajo */
+.empty.first-steps { padding-top: 32px; }
+.first-steps-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); width: min(100%, 280px); }
+.first-steps-alt {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 50px; padding: 0 var(--s6);
+  border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); font-size: var(--fs-body); font-weight: 600;
+}
 
 /* ---------- controles sobre los mapas: placas negras inclinadas con contorno y sombra dura ---------- */
 .live-map-note, .map-hint {

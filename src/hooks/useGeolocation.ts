@@ -3,6 +3,15 @@ import type { GeoPos, GeoState } from '../lib/types'
 
 const GEO_OPTIONS: PositionOptions = { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
 
+// Sin la API de permisos no se sabe si pedir la ubicación abriría el diálogo: en ese caso no se pide.
+export async function geoGranted(): Promise<boolean> {
+  try {
+    return (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted'
+  } catch {
+    return false
+  }
+}
+
 export type Geolocation = GeoState & { request: () => Promise<GeoPos | null> }
 
 // La ubicación solo se pide cuando alguien llama a request().

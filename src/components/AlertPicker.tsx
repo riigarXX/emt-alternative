@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { ALERT_MINUTES, DEFAULT_ALERT_MINUTES, needsIosInstall, notificationPermission } from '../lib/alerts'
 import { buzz } from '../lib/format'
 import { pushAvailable, pushConfigured, ScheduleError } from '../lib/push'
@@ -16,6 +17,7 @@ import {
   WEEKDAYS,
 } from '../lib/schedules'
 import type { LineArrivals, Stop } from '../lib/types'
+import { InstallHelp } from './InstallHelp'
 import { LineChip } from './LineChip'
 import { ScheduleList } from './ScheduleList'
 import type { StopTools } from './StopView'
@@ -80,6 +82,9 @@ export function AlertPicker({ stop, live, tools, onClose, onlyLines, inCard }: P
   const startId = useId()
   const endId = useId()
   const repeatPanel = useId()
+  const installPanel = useId()
+  const install = useInstallPrompt()
+  const [showInstall, setShowInstall] = useState(false)
 
   // las líneas con buses en camino primero (por orden de llegada); si aún no hay datos, las del listado
   const liveLines = live ? Object.keys(live).sort((a, b) => live[a][0].eta - live[b][0].eta) : []
@@ -95,6 +100,15 @@ export function AlertPicker({ stop, live, tools, onClose, onlyLines, inCard }: P
   const fallback = alert && all.includes(alert.line) ? alert.line : preferred[0] ?? null
   const selected = picked && lines.includes(picked) ? picked : fallback
   const Heading = inCard ? 'h4' : 'h2'
+  // iPhone sin instalar: ni push ni avisos programados; se explica cómo instalarla aquí mismo
+  const installHelp = needsIosInstall() && install.isIOS && (
+    <>
+      <button className="install-help-toggle" aria-expanded={showInstall} aria-controls={installPanel} onClick={() => { buzz(); setShowInstall(!showInstall) }}>
+        Cómo instalarla
+      </button>
+      {showInstall && <div id={installPanel}><InstallHelp platform={install.platform} /></div>}
+    </>
+  )
 
   const schedules = tools.schedules.items
   const stopSchedules = schedules.filter((s) => s.stopId === stop.id)
@@ -212,6 +226,7 @@ export function AlertPicker({ stop, live, tools, onClose, onlyLines, inCard }: P
             {saving ? 'Guardando…' : 'Guardar aviso programado'}
           </button>
           <p className="alert-note muted">{scheduleNote}</p>
+          {installHelp}
         </div>
       ) : (
         <>
@@ -225,6 +240,7 @@ export function AlertPicker({ stop, live, tools, onClose, onlyLines, inCard }: P
             </p>
           )}
           <p className="alert-note muted">{noteText(Boolean(alert?.push))}</p>
+          {!alert?.push && installHelp}
         </>
       )}
 
