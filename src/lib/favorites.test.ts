@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_ALIAS, cleanAlias, cleanOnlyLines, mergeFavs, parseFavs, toStored } from './favorites'
+import { MAX_ALIAS, cleanAlias, cleanOnlyLines, cleanSlots, mergeFavs, parseFavs, toStored } from './favorites'
 import type { Fav } from './types'
 
 const f = (id: string, extra: Partial<Fav> = {}): Fav => ({ id, name: `Parada ${id}`, lines: [], ...extra })
@@ -32,6 +32,16 @@ describe('cleanOnlyLines', () => {
   })
 })
 
+describe('cleanSlots', () => {
+  it('solo franjas conocidas, sin repetir y en orden del día', () => {
+    expect(cleanSlots(['night', 'tarde', 'morning', 'night', 3, null])).toEqual(['morning', 'night'])
+  })
+
+  it('vacío o no lista: undefined', () => {
+    for (const v of [[], ['x'], 'morning', undefined, null, {}]) expect(cleanSlots(v)).toBeUndefined()
+  })
+})
+
 describe('parseFavs', () => {
   it('lo que no es una lista da vacío', () => {
     expect(parseFavs(null)).toEqual([])
@@ -41,6 +51,19 @@ describe('parseFavs', () => {
   it('descarta entradas mal formadas y repetidas', () => {
     const raw = [null, 'x', { id: '' }, { id: 1 }, { id: '1', name: 'Sol' }, { id: '1', name: 'Otra' }]
     expect(parseFavs(raw)).toEqual([{ id: '1', name: 'Sol', lines: [] }])
+  })
+
+  it('conserva las franjas válidas y omite las vacías o desconocidas', () => {
+    const raw = [
+      { id: '1', name: 'Sol', slots: ['night', 'morning', 'lunes'] },
+      { id: '2', name: 'Ópera', slots: [] },
+      { id: '3', name: 'Callao', slots: 'morning' },
+    ]
+    expect(parseFavs(raw)).toEqual([
+      { id: '1', name: 'Sol', lines: [], slots: ['morning', 'night'] },
+      { id: '2', name: 'Ópera', lines: [] },
+      { id: '3', name: 'Callao', lines: [] },
+    ])
   })
 
   it('limpia alias y líneas elegidas, y omite los opcionales vacíos', () => {
@@ -77,6 +100,13 @@ describe('toStored', () => {
       { id: '1', name: 'Parada 1', lines: ['27'], alias: 'Casa', onlyLines: ['27'] },
       { id: '2', name: 'Parada 2', lines: [] },
     ])
+  })
+
+  it('las franjas viajan a la nube y vuelven igual', () => {
+    const favs = [f('1', { slots: ['afternoon'] }), f('2', { slots: [] })]
+    const stored = toStored(favs)
+    expect(stored).toEqual([{ id: '1', name: 'Parada 1', lines: [], slots: ['afternoon'] }, { id: '2', name: 'Parada 2', lines: [] }])
+    expect(parseFavs(JSON.parse(JSON.stringify(stored)))).toEqual(stored)
   })
 
   it('líneas ausentes pasan a lista vacía', () => {

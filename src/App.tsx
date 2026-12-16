@@ -253,6 +253,7 @@ export default function App() {
           goSearch={() => goTab('search')}
           account={auth.enabled ? { user: auth.user, loading: auth.loading, onOpen: () => nav.push({ type: 'account', tab }) } : null}
           tools={tools}
+          geo={geo}
         />
       )}
       {tab === 'search' && (

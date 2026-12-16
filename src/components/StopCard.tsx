@@ -25,11 +25,13 @@ interface Props {
   // fuera del modo edición: botones junto al título y un panel desplegable bajo la cabecera
   actions?: ReactNode
   panel?: ReactNode
+  // etiqueta bajo el título fuera del modo edición (p. ej. por qué se destaca un favorito)
+  badge?: ReactNode
   // icono de aviso en las filas de las líneas con incidencias (en favoritos basta el aviso de la tarjeta)
   markAffectedLines?: boolean
 }
 
-export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, linesLabel, editor, actions, panel, markAffectedLines = true }: Props) {
+export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, linesLabel, editor, actions, panel, badge, markAffectedLines = true }: Props) {
   const [showAll, setShowAll] = useState(false)
   const loaded = state?.lines ? state : null
   const lines = loaded?.lines
@@ -48,6 +50,7 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
           <span className="stopno"><Icon d={I.pin} size={13} sw={2.4} /> {stop.id}</span>
           <h3>{alias || stop.name}</h3>
           {alias && stop.name && <span className="card-subtitle">{stop.name}</span>}
+          {!editing && badge}
         </div>
         {!editing && actions}
         {editing && (

@@ -318,6 +318,14 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 }
 .stopno svg { opacity: .75; }
 
+/* motivo por el que el favorito sube arriba (cerca / franja horaria); el gap de .card-title ya separa 5px */
+.card-badge {
+  width: fit-content; max-width: 100%; margin-top: -1px; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums;
+}
+.card-badge.near { background: color-mix(in srgb, var(--now) 12%, transparent); color: var(--tint-share); }
+.card-badge.slot { background: var(--fill); color: var(--label-2); }
+
 .del {
   flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
   background: var(--danger); color: #fff; animation: pop var(--t-med) var(--spring);
@@ -704,6 +712,24 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 .line-toggle:active { transform: scale(.9); }
 .line-toggle .chip { transition: background-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast); }
 .line-toggle:not(.on) .chip { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--fill-2); }
+
+/* franjas en que destacar el favorito: área táctil de 44px y cápsula visual dibujada en ::before */
+.fav-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: 0 -4px; }
+.fav-slots > span { flex-basis: 100%; padding: 0 4px 2px; color: var(--muted); font-size: var(--fs-sm); }
+.slot-toggle {
+  position: relative; isolation: isolate; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 16px;
+  color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+  transition: transform var(--t-press) var(--spring), color var(--t-fast);
+}
+.slot-toggle::before {
+  content: ''; position: absolute; inset: 6px 4px; z-index: -1; border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1.5px var(--fill-2); transition: background-color var(--t-fast), box-shadow var(--t-fast);
+}
+.slot-toggle:active { transform: scale(.94); }
+.slot-toggle:focus-visible { outline: none; }
+.slot-toggle:focus-visible::before { outline: 3px solid var(--focus); outline-offset: 2px; }
+.slot-toggle.on, .slot-toggle[aria-pressed="true"] { color: var(--on-accent); }
+.slot-toggle.on::before, .slot-toggle[aria-pressed="true"]::before { background: var(--accent-fill); box-shadow: none; }
 
 /* ---------- hojas ---------- */
 .sheet-bg { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); animation: fade var(--t-med); }

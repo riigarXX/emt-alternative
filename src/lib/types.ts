@@ -26,10 +26,15 @@ export interface Stop {
   lon?: number
 }
 
-// Favorito guardado: además de la parada, un nombre propio y las líneas que interesan.
+// Franja horaria en la que un favorito se destaca: mañana (6–12), tarde (12–20) y noche (20–6).
+export type Slot = 'morning' | 'afternoon' | 'night'
+
+// Favorito guardado: además de la parada, un nombre propio, las líneas que interesan y las franjas
+// en las que se destaca arriba.
 export interface Fav extends Stop {
   alias?: string
   onlyLines?: string[]
+  slots?: Slot[]
 }
 
 // Aviso de llegada: una línea en una parada, a `minutes` o menos. `at` es cuándo se creó.

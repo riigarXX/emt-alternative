@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useArrivals } from '../hooks/useArrivals'
 import type { AuthUser } from '../hooks/useAuth'
+import type { Geolocation } from '../hooks/useGeolocation'
 import { useLocalStorage } from '../hooks/useLocalStorage'
-import { cleanAlias, MAX_ALIAS } from '../lib/favorites'
-import { buzz } from '../lib/format'
-import type { Fav, RouteParams } from '../lib/types'
+import { useNearFavs } from '../hooks/useNearFavs'
+import { contextualOrder, keepOrder, slotAt, SLOT_LABEL, type Highlight, type Ranked } from '../lib/contextual'
+import { cleanAlias, MAX_ALIAS, SLOTS } from '../lib/favorites'
+import { buzz, fmtDist } from '../lib/format'
+import type { Fav, RouteParams, Slot } from '../lib/types'
 import { Avatar } from './AccountSheet'
 import { AlertPicker } from './AlertPicker'
 import { Icon, I } from './Icon'
@@ -13,7 +16,7 @@ import { LiveStatus } from './LiveStatus'
 import { StopCard } from './StopCard'
 import type { StopTools } from './StopView'
 
-export type FavPatch = Partial<Pick<Fav, 'alias' | 'onlyLines'>>
+export type FavPatch = Partial<Pick<Fav, 'alias' | 'onlyLines' | 'slots'>>
 
 // null si las cuentas no están configuradas: entonces no se muestra nada de esto
 export interface AccountEntry {
@@ -32,14 +35,25 @@ interface Props {
   goSearch: () => void
   account: AccountEntry | null
   tools: StopTools
+  geo: Geolocation
 }
 
-export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account, tools }: Props) {
+export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account, tools, geo }: Props) {
   const { data, busy, now, refresh } = useArrivals(favs)
   const [nudgeDismissed, setNudgeDismissed] = useLocalStorage('bus.cloudNudge.dismissed', false)
   // un solo selector de aviso abierto a la vez; en modo edición no se muestra
   const [picking, setPicking] = useState<string | null>(null)
   const showNudge = Boolean(account && !account.loading && !account.user && favs.length > 0 && !nudgeDismissed)
+
+  // Orden de presentación: destaca arriba lo cercano y lo de la franja actual sin tocar el orden
+  // guardado. `now` avanza cada segundo, pero solo se recalcula al cambiar de franja o de posición.
+  const { pos, coords } = useNearFavs(favs, geo)
+  const slot = slotAt(new Date(now))
+  const ranked = useMemo(() => contextualOrder(favs, { now: new Date(now), pos, coords }), [favs, slot, pos, coords])
+  // con un selector de aviso abierto la lista no se mueve: solo se quitan o añaden tarjetas
+  const frozen = useRef<Ranked[]>(ranked)
+  const shown = editing ? favs.map((fav): Ranked => ({ fav })) : picking ? keepOrder(frozen.current, ranked) : ranked
+  frozen.current = shown
 
   return (
     <>
@@ -93,7 +107,7 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
             <button className="primary" onClick={goSearch}><Icon d={I.search} size={20} /> Buscar parada</button>
           </div>
         ) : (
-          favs.map((f) => {
+          shown.map(({ fav: f, reason }) => {
             const open = !editing && picking === f.id
             const active = tools.alert?.stopId === f.id
             return (
@@ -108,6 +122,7 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
                 editing={editing}
                 onRemove={() => onRemove(f.id)}
                 onOpenRoute={onOpenRoute}
+                badge={reason && <HighlightBadge reason={reason} />}
                 editor={<FavEditor fav={f} onUpdate={(patch) => onUpdate(f.id, patch)} />}
                 actions={
                   <button
@@ -131,7 +146,14 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
   )
 }
 
-/* ---------- Edición de un favorito: nombre propio y líneas a mostrar ---------- */
+function HighlightBadge({ reason }: { reason: Highlight }) {
+  const text = reason.kind === 'near' ? `Cerca de ti · ${fmtDist(reason.dist)}` : SLOT_LABEL[reason.slot]
+  return <span className={`card-badge ${reason.kind}`}>{text}</span>
+}
+
+const SLOT_TOGGLE: Record<Slot, string> = { morning: 'Mañana', afternoon: 'Tarde', night: 'Noche' }
+
+/* ---------- Edición de un favorito: nombre propio, líneas a mostrar y franjas en que destacarlo ---------- */
 function FavEditor({ fav, onUpdate }: { fav: Fav; onUpdate: (patch: FavPatch) => void }) {
   const [alias, setAlias] = useState(fav.alias ?? '')
   const only = fav.onlyLines ?? []
@@ -145,6 +167,12 @@ function FavEditor({ fav, onUpdate }: { fav: Fav; onUpdate: (patch: FavPatch) =>
     buzz()
     const next = only.includes(line) ? only.filter((l) => l !== line) : [...only, line]
     onUpdate({ onlyLines: next.length ? next : undefined })
+  }
+  const slots = fav.slots ?? []
+  const toggleSlot = (slot: Slot) => {
+    buzz()
+    const next = SLOTS.filter((s) => (s === slot ? !slots.includes(s) : slots.includes(s)))
+    onUpdate({ slots: next.length ? next : undefined })
   }
 
   return (
@@ -175,6 +203,17 @@ function FavEditor({ fav, onUpdate }: { fav: Fav; onUpdate: (patch: FavPatch) =>
           })}
         </div>
       )}
+      <div className="fav-slots" role="group" aria-label="Destacar arriba">
+        <span>Destacar por la</span>
+        {SLOTS.map((slot) => {
+          const on = slots.includes(slot)
+          return (
+            <button key={slot} className={`slot-toggle ${on ? 'on' : ''}`} aria-pressed={on} aria-label={`Destacar ${SLOT_LABEL[slot].toLowerCase()}`} onClick={() => toggleSlot(slot)}>
+              {SLOT_TOGGLE[slot]}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
