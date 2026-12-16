@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { useArrivals } from '../hooks/useArrivals'
-import { getRoute, locateBus } from '../lib/api'
+import { getRoute } from '../lib/api'
+import { followBus, placeBus, type BusSource } from '../lib/busPosition'
 import { errorMessage } from '../lib/errors'
 import { ago, buzz, fmtDist, fmtEta, lineKind } from '../lib/format'
 import { liveEta, MAX_EXTRAPOLATE_MS } from '../lib/logic'
@@ -16,6 +17,19 @@ const LiveBusMap = lazy(() => import('./LiveBusMap'))
 const SHEET_REFRESH_MS = 10000
 
 type SheetView = 'map' | 'list'
+
+// La EMT no da la hora de su GPS: no se puede decir su antigüedad, solo de dónde sale la posición.
+const SOURCE_NOTE: Record<BusSource, string> = {
+  gps: 'GPS',
+  distance: 'Posición estimada por la EMT',
+  stop: 'Posición aproximada',
+}
+
+const SOURCE_HINT: Record<BusSource, string> = {
+  gps: 'Posición según el GPS del autobús.',
+  distance: 'Posición estimada según la distancia del bus a la parada.',
+  stop: 'Posición aproximada según la distancia del bus a la parada.',
+}
 
 const VIEWS: [SheetView, string, string][] = [['map', 'Mapa', I.map], ['list', 'Paradas', I.list]]
 
@@ -33,27 +47,28 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
   const { data, now } = useArrivals([stop], SHEET_REFRESH_MS)
   const state = data[stop.id]
   const fresh = state?.lines && state.t > t ? state : null
-  const match = fresh ? fresh.lines[line]?.find((a) => a.bus === bus.bus) : null
+  const match = fresh ? followBus(fresh.lines[line], bus, t, fresh.t) : null
   const gone = Boolean(fresh && !match)
   const current = match || bus
   const since = match && fresh ? fresh.t : t
   const stale = !gone && now - since > MAX_EXTRAPOLATE_MS
   const dist = gone ? NaN : current.dist
+  const eta = gone ? NaN : current.eta
 
-  // posición para el mapa: GPS si la hay; si no, la parada estimada a partir de la distancia
+  // el GPS de la EMT suele ir por detrás de su tiempo y distancia: se pinta solo si cuadra con ellos;
+  // si no, el punto del recorrido a esa distancia. Entre refrescos avanza al ritmo de la cuenta atrás.
   const gpsPos = gone ? null : current.pos
   const gpsLat = gpsPos?.lat
   const gpsLon = gpsPos?.lon
-
   // el recorrido (paradas y sentido) se pide una vez; con cada refresco solo se vuelve a situar el bus en él
-  const busIdx = useMemo(() => {
-    if (!route) return -1
-    const pos = gpsLat !== undefined && gpsLon !== undefined ? { lat: gpsLat, lon: gpsLon } : null
-    return locateBus(route.stops, route.userIdx, { dist, pos })
-  }, [route, dist, gpsLat, gpsLon])
+  const fix = useMemo(() => {
+    if (!route) return null
+    const gps = gpsLat !== undefined && gpsLon !== undefined ? { lat: gpsLat, lon: gpsLon } : null
+    return placeBus(route.stops, route.userIdx, { dist, eta, gps, t: since }, now)
+  }, [route, dist, eta, gpsLat, gpsLon, since, now])
+  const busIdx = fix ? fix.idx : -1
   const r = useMemo(() => (route ? { ...route, busIdx } : null), [route, busIdx])
-  const estPos = !gone && r && r.busIdx >= 0 ? r.stops[r.busIdx]?.pos ?? null : null
-  const busOnMap: BusOnMap | null = gpsPos ? { pos: gpsPos, estimated: false } : estPos ? { pos: estPos, estimated: true } : null
+  const busOnMap: BusOnMap | null = fix ? { pos: fix.pos, estimated: fix.source !== 'gps' } : null
   const hasPos = busOnMap !== null
   const mode: SheetView = view ?? 'list'
 
@@ -102,10 +117,8 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
   const f = fmtEta(gone ? NaN : liveEta(current.eta, since, now))
   const from = r ? Math.max(0, (r.busIdx >= 0 ? r.busIdx : r.userIdx) - 2) : 0
   const to = r ? Math.min(r.stops.length, r.userIdx + 7) : 0
-  const mapNote = busOnMap
-    ? busOnMap.estimated
-      ? 'Posición estimada'
-      : `GPS ${ago(since, now)}`
+  const mapNote = fix
+    ? SOURCE_NOTE[fix.source]
     : r && !gone
       ? 'Sin posición del autobús'
       : ''
@@ -176,8 +189,8 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
                   })}
                 </ol>
               )}
-              {r && r.busIdx >= 0 && (
-                <p className="hint-c dark">{gpsPos ? 'Posición según el GPS del autobús.' : 'Posición estimada según la distancia del bus a la parada.'}</p>
+              {r && r.busIdx >= 0 && fix && (
+                <p className="hint-c dark">{SOURCE_HINT[fix.source]}</p>
               )}
             </>
           )}

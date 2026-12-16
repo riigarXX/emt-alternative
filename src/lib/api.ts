@@ -1,6 +1,7 @@
 ﻿// Cliente de la API de la EMT de Madrid a través de nuestro proxy (/api/emt/*).
 // Las credenciales viven solo en el servidor (variables de entorno).
-import { haversine, projectOnSegment, validPoint } from './geo'
+import { fitGps, locateBus, type BusHint, type GpsFit } from './busPosition'
+import { validPoint } from './geo'
 import { parseIncidents } from './incidents'
 import type {
   Arrival,
@@ -198,64 +199,11 @@ export async function lineStops(line: string, dir: 1 | 2): Promise<RouteStop[]> 
   return stops
 }
 
-// Datos del bus que ayudan a situarlo en el recorrido (todos opcionales).
-export interface BusHint {
-  dist?: number // metros hasta la parada (DistanceBus)
-  pos?: LatLon | null // GPS
-  dest?: string // destino que anuncia el bus
-}
+// Situar el bus en el recorrido vive en busPosition.ts; se reexporta por compatibilidad.
+export { locateBus, type BusHint } from './busPosition'
 
-const MAX_OFF_ROUTE_M = 400 // GPS más lejos del recorrido: no sirve para situar el bus
-const NEAR_TIE_M = 80 // tramos casi igual de cerca del GPS: decide la distancia de la EMT
 const DIR_GPS_GAP_M = 150 // diferencia de cercanía con la que el GPS decide el sentido
 const DIR_DIST_GAP_M = 400 // diferencia con la distancia de la EMT con la que esta decide el sentido
-
-interface GpsFit {
-  idx: number // parada en la que empieza el tramo: la última que el bus ha pasado
-  d: number // metros del GPS al tramo
-  gap: number // diferencia entre lo que queda por recorrer desde ahí y la distancia de la EMT
-}
-
-// Tramo entre paradas anteriores a la del usuario más cercano al GPS del bus. Si varios quedan casi igual
-// de cerca (líneas que pasan dos veces por la misma calle), el que cuadra con la distancia de la EMT.
-function fitGps(stops: RouteStop[], userIdx: number, pos: LatLon, dist: number): GpsFit | null {
-  if (!stops[userIdx]?.pos) return null
-  const fits: GpsFit[] = []
-  let along = 0 // metros por el recorrido desde la parada `next` hasta la del usuario
-  let next = userIdx
-  for (let i = userIdx - 1; i >= 0; i--) {
-    const a = stops[i].pos
-    const b = stops[next].pos
-    if (!a || !b) continue
-    const seg = haversine(a, b)
-    const { d, k } = projectOnSegment(pos, a, b)
-    fits.push({ idx: i, d, gap: Number.isFinite(dist) ? Math.abs(along + (1 - k) * seg - dist) : 0 })
-    along += seg
-    next = i
-  }
-  const best = fits.reduce<GpsFit | null>((m, f) => (!m || f.d < m.d ? f : m), null)
-  if (!best || best.d > MAX_OFF_ROUTE_M) return null
-  return fits.filter((f) => f.d <= best.d + NEAR_TIE_M).reduce((m, f) => (f.gap < m.gap ? f : m))
-}
-
-// Última parada que el bus ha pasado antes de la del usuario (-1 si no se sabe).
-// Con GPS, el tramo del recorrido donde cae; sin él, restando DistanceBus hacia atrás en línea recta.
-export function locateBus(stops: RouteStop[], userIdx: number, bus?: BusHint): number {
-  const dist = Number(bus?.dist)
-  if (bus?.pos && userIdx > 0) {
-    const fit = fitGps(stops, userIdx, bus.pos, dist)
-    if (fit) return fit.idx
-  }
-  if (userIdx > 0 && Number.isFinite(dist) && dist > 0) {
-    let acc = 0
-    for (let k = userIdx; k > 0; k--) {
-      acc += haversine(stops[k - 1].pos, stops[k].pos)
-      if (acc >= dist) return k - 1
-    }
-    return 0
-  }
-  return userIdx === 0 || dist === 0 ? userIdx - 1 : -1
-}
 
 const DEST_NOISE = new Set(['del', 'las', 'los', 'avenida', 'avda', 'plaza', 'pza', 'calle', 'paseo', 'glorieta'])
 const words = (s: string) => new Set(norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !DEST_NOISE.has(w)))

@@ -26,7 +26,7 @@ const USER_DOT: L.CircleMarkerOptions = { radius: 9, color: '#fff', weight: 3, f
 
 export interface BusOnMap {
   pos: LatLon
-  estimated: boolean // sin GPS: se usa la parada estimada del recorrido
+  estimated: boolean // no es el GPS: punto del recorrido a la distancia que da la EMT (o parada aproximada)
 }
 
 interface Props {
@@ -35,7 +35,7 @@ interface Props {
   to: number
   line: string
   bus: BusOnMap | null
-  note: string // antigüedad del dato o aviso de posición estimada
+  note: string // de dónde sale la posición (GPS o estimada)
 }
 
 const busIcon = (line: string, estimated: boolean) =>
@@ -49,6 +49,9 @@ const busIcon = (line: string, estimated: boolean) =>
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const easeInOut = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2)
+const linear = (k: number) => k
+// Entre refrescos el bus avanza un poco cada segundo: a ritmo constante, sin acelerar y frenar en cada paso.
+const SMALL_MOVE_M = 40
 
 const stopPoints = (route: RouteInfo, a: number, b: number) =>
   route.stops.slice(Math.max(0, a), b).flatMap((s): L.LatLngTuple[] => (s.pos ? [[s.pos.lat, s.pos.lon]] : []))
@@ -89,6 +92,7 @@ export default function LiveBusMap({ route, from, to, line, bus, note }: Props) 
   const marker = useRef<L.Marker | null>(null)
   const aheadLine = useRef<L.Polyline | null>(null)
   const raf = useRef(0)
+  const iconKey = useRef('')
   const [follow, setFollowState] = useState<Follow>('both')
   const followRef = useRef<Follow>('both')
   const setFollow = (f: Follow) => {
@@ -170,14 +174,15 @@ export default function LiveBusMap({ route, from, to, line, bus, note }: Props) 
     }
   }, [route, from, to, userPos])
 
-  // tramo que le queda al bus: con GPS arranca en el propio bus, no en la última parada que ha pasado
+  // tramo que le queda al bus: arranca en el propio bus (está en el tramo que sigue a busIdx), no en la
+  // última parada que ha pasado
   useEffect(() => {
     const ahead = aheadLine.current
     if (!ahead || !route) return
-    const gps = !estimated && busLat !== undefined && busLon !== undefined
-    const head: L.LatLngTuple[] = gps ? [[busLat, busLon]] : []
-    ahead.setLatLngs([...head, ...stopPoints(route, gps ? route.busIdx + 1 : route.busIdx, route.userIdx + 1)])
-  }, [route, busLat, busLon, estimated])
+    const has = busLat !== undefined && busLon !== undefined
+    const head: L.LatLngTuple[] = has ? [[busLat, busLon]] : []
+    ahead.setLatLngs([...head, ...stopPoints(route, has ? route.busIdx + 1 : route.busIdx, route.userIdx + 1)])
+  }, [route, busLat, busLon])
 
   // marcador del bus: al llegar una posición nueva se desliza hasta ella en vez de saltar
   useEffect(() => {
@@ -190,21 +195,28 @@ export default function LiveBusMap({ route, from, to, line, bus, note }: Props) 
       return
     }
     const target = L.latLng(busLat, busLon)
+    const key = `${line}|${estimated}`
     if (!marker.current) {
       marker.current = L.marker(target, { icon: busIcon(line, estimated), keyboard: false, interactive: false, zIndexOffset: 1000 }).addTo(m)
+      iconKey.current = key
       return
     }
     const mk = marker.current
-    mk.setIcon(busIcon(line, estimated))
+    // la posición cambia cada segundo: el icono solo se rehace si cambia lo que enseña
+    if (iconKey.current !== key) {
+      mk.setIcon(busIcon(line, estimated))
+      iconKey.current = key
+    }
     cancelAnimationFrame(raf.current)
     const start = mk.getLatLng()
     if (reducedMotion() || start.equals(target)) {
       mk.setLatLng(target)
       return
     }
+    const ease = start.distanceTo(target) < SMALL_MOVE_M ? linear : easeInOut
     const t0 = performance.now()
     const step = (t: number) => {
-      const k = easeInOut(Math.min(1, (t - t0) / ANIM_MS))
+      const k = ease(Math.min(1, (t - t0) / ANIM_MS))
       mk.setLatLng([start.lat + (target.lat - start.lat) * k, start.lng + (target.lng - start.lng) * k])
       if (k < 1) raf.current = requestAnimationFrame(step)
     }

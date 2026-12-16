@@ -1,0 +1,182 @@
+// Lógica pura: dónde está el bus en su recorrido y qué posición se pinta en el mapa.
+// El tiempo (estimateArrive) y la distancia (DistanceBus) de la EMT son su estimación de llegada; el GPS
+// (geometry) llega por otro lado y suele ir retrasado respecto a ellas. Si se pintara el GPS tal cual, el
+// mapa podría enseñar el bus donde estaba hace minutos mientras la cuenta atrás dice que ya llega.
+import { haversine, projectOnSegment } from './geo'
+import { liveEta, NO_ETA } from './logic'
+import type { Arrival, LatLon, RouteStop } from './types'
+
+// Datos del bus que ayudan a situarlo en el recorrido (todos opcionales).
+export interface BusHint {
+  dist?: number // metros hasta la parada (DistanceBus)
+  pos?: LatLon | null // GPS
+  dest?: string // destino que anuncia el bus
+}
+
+const MAX_OFF_ROUTE_M = 400 // GPS más lejos del recorrido: no sirve para situar el bus
+const NEAR_TIE_M = 80 // tramos casi igual de cerca del GPS: decide la distancia de la EMT
+
+// Cuánto más lejos de la parada (por el recorrido) puede estar el GPS que la distancia de la EMT para
+// seguir fiándose de él. Cubre el error de medir por la línea recta entre paradas (más corta que la calle)
+// y un GPS de unos 20-30 s de antigüedad a velocidad urbana; más allá el GPS va retrasado: un bus a 1 min
+// no puede estar a 4 min de distancia. El GPS más cerca de la parada que la distancia siempre se acepta:
+// solo puede ser más reciente que ella.
+export const GPS_AGREE_M = 250
+
+export interface GpsFit {
+  idx: number // parada en la que empieza el tramo: la última que el bus ha pasado
+  d: number // metros del GPS al tramo
+  rest: number // metros por el recorrido desde la proyección del GPS hasta la parada del usuario
+  gap: number // diferencia entre `rest` y la distancia de la EMT (0 sin distancia)
+}
+
+// Tramo entre paradas anteriores a la del usuario más cercano al GPS del bus. Si varios quedan casi igual
+// de cerca (líneas que pasan dos veces por la misma calle), el que cuadra con la distancia de la EMT.
+export function fitGps(stops: RouteStop[], userIdx: number, pos: LatLon, dist: number): GpsFit | null {
+  if (!stops[userIdx]?.pos) return null
+  const fits: GpsFit[] = []
+  let along = 0 // metros por el recorrido desde la parada `next` hasta la del usuario
+  let next = userIdx
+  for (let i = userIdx - 1; i >= 0; i--) {
+    const a = stops[i].pos
+    const b = stops[next].pos
+    if (!a || !b) continue
+    const seg = haversine(a, b)
+    const { d, k } = projectOnSegment(pos, a, b)
+    const rest = along + (1 - k) * seg
+    fits.push({ idx: i, d, rest, gap: Number.isFinite(dist) ? Math.abs(rest - dist) : 0 })
+    along += seg
+    next = i
+  }
+  const best = fits.reduce<GpsFit | null>((m, f) => (!m || f.d < m.d ? f : m), null)
+  if (!best || best.d > MAX_OFF_ROUTE_M) return null
+  return fits.filter((f) => f.d <= best.d + NEAR_TIE_M).reduce((m, f) => (f.gap < m.gap ? f : m))
+}
+
+// Última parada que el bus ha pasado antes de la del usuario (-1 si no se sabe).
+// Con GPS, el tramo del recorrido donde cae; sin él, restando DistanceBus hacia atrás en línea recta.
+export function locateBus(stops: RouteStop[], userIdx: number, bus?: BusHint): number {
+  const dist = Number(bus?.dist)
+  if (bus?.pos && userIdx > 0) {
+    const fit = fitGps(stops, userIdx, bus.pos, dist)
+    if (fit) return fit.idx
+  }
+  if (userIdx > 0 && Number.isFinite(dist) && dist > 0) {
+    let acc = 0
+    for (let k = userIdx; k > 0; k--) {
+      acc += haversine(stops[k - 1].pos, stops[k].pos)
+      if (acc >= dist) return k - 1
+    }
+    return 0
+  }
+  return userIdx === 0 || dist === 0 ? userIdx - 1 : -1
+}
+
+export interface RoutePoint {
+  pos: LatLon
+  idx: number // última parada pasada: el tramo idx → siguiente parada con coordenadas contiene `pos`
+}
+
+const lerp = (a: LatLon, b: LatLon, k: number): LatLon => ({ lat: a.lat + (b.lat - a.lat) * k, lon: a.lon + (b.lon - a.lon) * k })
+
+// Punto del recorrido a `dist` metros antes de la parada del usuario, por la línea entre paradas (las que
+// no tienen coordenadas se saltan). Más allá del inicio del recorrido se queda en la primera parada.
+// null sin distancia válida, en la primera parada del recorrido o sin coordenadas en la del usuario.
+export function routePoint(stops: RouteStop[], userIdx: number, dist: number): RoutePoint | null {
+  let b = stops[userIdx]?.pos
+  if (!b || userIdx <= 0 || !Number.isFinite(dist) || dist < 0) return null
+  let left = dist
+  let first = -1
+  for (let i = userIdx - 1; i >= 0; i--) {
+    const a = stops[i].pos
+    if (!a) continue
+    const seg = haversine(a, b)
+    if (left <= seg) return { pos: lerp(b, a, seg > 0 ? left / seg : 0), idx: i }
+    left -= seg
+    b = a
+    first = i
+  }
+  return first >= 0 ? { pos: b, idx: first } : null
+}
+
+// 'gps': GPS del bus. 'distance': punto del recorrido a la distancia que da la EMT.
+// 'stop': sin geometría para interpolar, la parada que el bus acaba de pasar.
+export type BusSource = 'gps' | 'distance' | 'stop'
+
+export interface BusFix extends RoutePoint {
+  source: BusSource
+  rest: number // metros por el recorrido hasta la parada del usuario (NaN si no se sabe: no se extrapola)
+}
+
+// Qué posición se pinta: el GPS si cuadra con la distancia de la EMT (o va por delante); si va retrasado,
+// el punto que corresponde a la distancia. `idx` es coherente con el punto elegido.
+export function chooseBusFix(stops: RouteStop[], userIdx: number, dist: number, gps: LatLon | null): BusFix | null {
+  const along = routePoint(stops, userIdx, dist)
+  const byDist = (p: RoutePoint): BusFix => ({ ...p, source: 'distance', rest: dist })
+  if (gps) {
+    const fit = userIdx > 0 ? fitGps(stops, userIdx, gps, dist) : null
+    if (fit) {
+      return !along || fit.rest - dist <= GPS_AGREE_M ? { pos: gps, idx: fit.idx, source: 'gps', rest: fit.rest } : byDist(along)
+    }
+    // GPS fuera del recorrido (p. ej. un desvío): la línea recta hasta la parada es lo mínimo que le queda
+    const user = stops[userIdx]?.pos
+    const tooFar = along && user && haversine(gps, user) - dist > GPS_AGREE_M
+    return tooFar ? byDist(along) : { pos: gps, idx: along?.idx ?? -1, source: 'gps', rest: NaN }
+  }
+  if (along) return byDist(along)
+  const idx = locateBus(stops, userIdx, { dist })
+  const pos = idx >= 0 ? stops[idx]?.pos : null
+  return pos ? { pos, idx, source: 'stop', rest: NaN } : null
+}
+
+// Metros que le quedan ahora a un bus que estaba a `rest` cuando la EMT daba `eta` segundos (instante `t`):
+// se descuentan al ritmo de la cuenta atrás (liveEta, con su mismo tope MAX_EXTRAPOLATE_MS).
+export function liveRest(rest: number, eta: number, t: number, now: number): number {
+  if (!Number.isFinite(rest) || !Number.isFinite(eta) || eta <= 0 || eta >= NO_ETA) return rest
+  return Math.max(0, Math.min(rest, (rest * liveEta(eta, t, now)) / eta))
+}
+
+export interface BusReading {
+  dist: number
+  eta: number
+  gps: LatLon | null
+  t: number // cuándo llegó el dato
+}
+
+// Posición del bus ahora: la elegida con el último dato y avanzada por el recorrido al ritmo de la cuenta
+// atrás, para que entre refrescos el bus no se quede quieto mientras el tiempo baja. El GPS se desplaza lo
+// mismo que avanzaría su proyección en el recorrido, así no salta a la línea entre paradas.
+export function placeBus(stops: RouteStop[], userIdx: number, { dist, eta, gps, t }: BusReading, now: number): BusFix | null {
+  const fix = chooseBusFix(stops, userIdx, dist, gps)
+  if (!fix || !Number.isFinite(fix.rest)) return fix
+  const rest = liveRest(fix.rest, eta, t, now)
+  if (rest === fix.rest) return fix
+  const to = routePoint(stops, userIdx, rest)
+  if (!to) return fix
+  if (fix.source !== 'gps') return { ...fix, ...to, rest }
+  const from = routePoint(stops, userIdx, fix.rest)
+  if (!from) return fix
+  const pos = { lat: fix.pos.lat + to.pos.lat - from.pos.lat, lon: fix.pos.lon + to.pos.lon - from.pos.lon }
+  return { ...fix, pos, idx: to.idx, rest }
+}
+
+// Margen para reconocer, sin identificador de vehículo, al mismo bus en un refresco.
+const FOLLOW_MIN_TOL_S = 180
+const FOLLOW_TOL_RATIO = 0.5
+
+// El mismo bus en los tiempos nuevos (recibidos en `at`) que el que se recibió en `t`. Con identificador,
+// el que lo tenga. Sin él no vale el primero sin identificador (sería el siguiente bus, quizá otro): el
+// que llega más cerca de cuando se esperaba al seguido, dentro de un margen; si no, ya no figura.
+export function followBus(list: Arrival[] | undefined, bus: Arrival, t: number, at: number): Arrival | null {
+  if (!list?.length) return null
+  if (bus.bus !== undefined) return list.find((a) => a.bus === bus.bus) ?? null
+  if (!Number.isFinite(bus.eta) || bus.eta >= NO_ETA) return null
+  const expected = bus.eta - Math.max(0, at - t) / 1000
+  const tol = Math.max(FOLLOW_MIN_TOL_S, bus.eta * FOLLOW_TOL_RATIO)
+  let best: Arrival | null = null
+  for (const a of list) {
+    if (a.bus !== undefined || !Number.isFinite(a.eta) || a.eta >= NO_ETA) continue
+    if (!best || Math.abs(a.eta - expected) < Math.abs(best.eta - expected)) best = a
+  }
+  return best && Math.abs(best.eta - expected) <= tol ? best : null
+}
