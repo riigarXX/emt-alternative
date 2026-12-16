@@ -285,6 +285,7 @@ h1, h2, h3, p { margin: 0; }
 .live .dot { animation: ping 2s var(--ease) infinite; }
 .dot.busy { background: transparent; box-shadow: inset 0 0 0 2px var(--soon); animation: none; }
 .dot.failed { border-radius: 1px; background: var(--danger); transform: rotate(45deg); animation: none; }
+.dot.stale { background: var(--muted); animation: none; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--now) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 
 main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
@@ -467,6 +468,17 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .result-meta { display: flex; align-items: center; gap: var(--s2); }
 .distance { font-size: var(--fs-sm); font-weight: 600; color: var(--label-2); font-variant-numeric: tabular-nums; }
+
+/* paradas recientes: cabecera de lista inset grouped con acción de texto a la derecha */
+.recents-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin: var(--s2) 0 0 var(--s4); }
+.recents-head h2 { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.recents-clear {
+  min-height: 44px; padding: 0 var(--s2); border-radius: var(--r-sm);
+  color: var(--accent-text); font-size: var(--fs-md); font-weight: 500; transition: opacity var(--t-fast);
+}
+.recents-clear:active { opacity: .5; }
+.recents-clear:focus-visible { outline-offset: -2px; }
+.recents + .empty.small { padding-top: var(--s2); }
 
 /* favorito: círculo amarillo con estrella oscura */
 .star { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }

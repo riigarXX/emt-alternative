@@ -17,6 +17,7 @@ import { getStops } from './lib/api'
 import { buzz } from './lib/format'
 import { cleanLaunchParams, readLaunch, shareStop } from './lib/launch'
 import { cancelPushAlert, registerPushAlert, takeFiredMark } from './lib/push'
+import { addRecent, parseRecents } from './lib/recents'
 import type { ArrivalAlert, Fav, Layer, MapMemory, RouteParams, Stop, Tab } from './lib/types'
 
 type RouteLayer = Extract<Layer, { type: 'route' }>
@@ -59,6 +60,14 @@ export default function App() {
   const peek = layers.find((l) => l.type === 'peek')?.stop
   const route = layers.find((l): l is RouteLayer => l.type === 'route')
   const accountOpen = auth.enabled && layers.some((l) => l.type === 'account')
+
+  // Toda parada que se abre (Buscar, Mapa o un enlace) pasa a recientes; se guarda tal como se abrió.
+  const [storedRecents, setRecents] = useLocalStorage<Stop[]>('bus.recents', [])
+  const recents = useMemo(() => parseRecents(storedRecents), [storedRecents])
+  useEffect(() => {
+    if (openStop) setRecents((r) => addRecent(parseRecents(r), openStop))
+  }, [openStop?.id])
+
   const pushStop = (stop: Stop) => nav.push({ type: 'stop', tab, stop })
   const pushRoute = (r: RouteParams) => nav.push({ type: 'route', tab, ...r })
   // tocar otra parada cambia la tarjeta abierta sin apilar historial; tocar el mapa la cierra
@@ -237,7 +246,7 @@ export default function App() {
         />
       )}
       {tab === 'search' && (
-        <Search open={openStop} onOpen={pushStop} onBack={nav.back} isFav={isFav} toggleFav={toggleFav} onOpenRoute={pushRoute} tools={tools} />
+        <Search open={openStop} onOpen={pushStop} recents={recents} onClearRecents={() => { buzz(); setRecents([]) }} onBack={nav.back} isFav={isFav} toggleFav={toggleFav} onOpenRoute={pushRoute} tools={tools} />
       )}
       {tab === 'map' && (
         <Nearby

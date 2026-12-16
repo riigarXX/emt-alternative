@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getArrivals } from '../lib/api'
+import { loadArrivalsCache, saveArrivals } from '../lib/arrivalsCache'
 import { errorMessage } from '../lib/errors'
 import type { ArrivalState, Stop } from '../lib/types'
 import { useVisible } from './useVisible'
@@ -7,9 +8,10 @@ import { useVisible } from './useVisible'
 export const REFRESH_MS = 20000
 
 // Tiempos en vivo de varias paradas: { [id]: { lines, t, error } }. Si un refresco falla
-// se conservan los últimos datos buenos (y su hora `t`) junto al error.
+// se conservan los últimos datos buenos (y su hora `t`) junto al error. Se arranca con los últimos
+// tiempos guardados y su hora real: sin conexión se ven, pero marcados como antiguos.
 export function useArrivals(stops: Pick<Stop, 'id'>[], intervalMs = REFRESH_MS) {
-  const [data, setData] = useState<Record<string, ArrivalState>>({})
+  const [data, setData] = useState<Record<string, ArrivalState>>(() => loadArrivalsCache())
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now())
   const latest = useRef<Record<string, number>>({})
@@ -23,7 +25,10 @@ export function useArrivals(stops: Pick<Stop, 'id'>[], intervalMs = REFRESH_MS) 
         const n = (latest.current[id] = (latest.current[id] || 0) + 1)
         try {
           const lines = await getArrivals(id)
-          if (latest.current[id] === n) setData((d) => ({ ...d, [id]: { lines, t: Date.now() } }))
+          if (latest.current[id] !== n) return
+          const t = Date.now()
+          setData((d) => ({ ...d, [id]: { lines, t } }))
+          saveArrivals(id, { lines, t })
         } catch (e) {
           if (latest.current[id] === n) setData((d) => ({ ...d, [id]: { ...d[id], error: errorMessage(e) } }))
         }

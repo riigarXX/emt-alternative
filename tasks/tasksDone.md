@@ -1,0 +1,69 @@
+# ✅ Tareas completadas
+
+Archivo histórico: aquí aterrizan las tareas al pasar a `finalizada`,
+conservando su categoría para poder mirar atrás por tipo de trabajo.
+
+> Gestionado por el script `task-manager.js` (skill **task-manager**).
+> Puedes editar libremente **este preámbulo**; el resto se regenera solo.
+
+<!-- task-manager:start -->
+<!-- Bloque generado por task-manager.js: se reescribe entero en cada operación. -->
+<!-- Edita el preámbulo de arriba libremente; aquí dentro, usa el script. -->
+
+## 📖 Cómo leer este archivo
+
+Hay **2 tareas finalizadas** repartidas en **1 categoría**: ✅ 2 finalizadas.
+
+Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
+
+### 🗂️ Categorías
+
+| Categoría | Tareas | Qué entra aquí |
+|---|---|---|
+| 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
+| ✨ **Features** <br>`feature` | 2 | Funcionalidad nueva que el producto todavía no tiene. |
+| 🚀 **Mejoras** <br>`mejora` | — | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
+| ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
+| 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
+| 🔐 **Seguridad y privacidad** <br>`seguridad` | — | Permisos, datos sensibles, ejecución de código de terceros y políticas de privacidad. |
+| 🧪 **Tests y QA** <br>`test` | — | Pruebas automáticas, fixtures, verificación y control de calidad. |
+| 📚 **Documentación** <br>`docs` | — | README, guías de uso, documentación técnica y de integración. |
+| 🔧 **Infraestructura y build** <br>`infra` | — | Build, empaquetado, distribución, CI, dependencias y tooling. |
+| 🔍 **Investigación y decisiones** <br>`investigacion` | — | Spikes, comparativas y decisiones pendientes de confirmar antes de implementar. |
+| 📌 **Sin clasificar** <br>`sin-clasificar` | — | Tareas que todavía no tienen categoría. Reclasifícalas con `update <id> category <categoría>`. |
+
+> ¿Falta una categoría? No la metas a mano: créala usando el tipo nuevo
+> (`create ... --type=<nueva>`) o con `categories add`, y el archivo se reorganiza solo.
+
+### 🧭 Columnas
+
+| Columna | Significado |
+|---|---|
+| **ID** | Identificador único de la tarea (UUID). Es el que se pasa al script. |
+| **Título** | Qué hay que hacer, en una línea. |
+| **Descripción** | Contexto, entregable, criterios de aceptación y dependencias. |
+| **Agente** | Agente responsable de ejecutarla. Vacío = lo decide el orquestador. |
+| **Nº Agentes** | Cuántos agentes se despliegan para la tarea (metadato de planificación). |
+| **Estado** | 🟡 `pendiente` · 🔵 `en_progreso` · ✅ `finalizada`. |
+| **Bugs** | Problemas encontrados durante la tarea: `BUG: … → SOL: …`. |
+| **Creada** / **Actualizada** | Fechas (`YYYY-MM-DD`). |
+
+> Todas las tareas de este archivo están ✅ `finalizada`. Si una vuelve a
+> `pendiente` o `en_progreso`, regresa sola a `tasks.md`.
+
+---
+
+<!-- cat:feature -->
+## ✨ Features
+
+> Funcionalidad nueva que el producto todavía no tiene.
+>
+> **2** tareas · ✅ 2 finalizadas
+
+| ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ed4656bd-155d-4498-9578-93454144326a | Paradas recientes en Buscar | Guardar las últimas paradas consultadas (máx. 8) en localStorage y mostrarlas en la pestaña Buscar cuando no hay texto, con opción de borrarlas. Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| c05eed2d-13df-4399-8d7d-2ee83c8102ce | Últimos tiempos sin conexión | Persistir los últimos tiempos recibidos por parada y mostrarlos (marcados como antiguos, con "hace X min") al abrir sin red; no mostrar datos de más de 30 min. Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+
+<!-- task-manager:end -->
