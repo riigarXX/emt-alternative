@@ -143,7 +143,10 @@ export async function getArrivals(stopId: string): Promise<LineArrivals> {
 /* ---------- recorrido de la línea ---------- */
 const routeCache = new Map<string, RouteStop[]>()
 
-async function lineStops(line: string, dir: 1 | 2): Promise<RouteStop[]> {
+// Lo ya descargado, para pintar al instante al volver a una vista de línea.
+export const cachedLineStops = (line: string, dir: 1 | 2): RouteStop[] | undefined => routeCache.get(`${line}/${dir}`)
+
+export async function lineStops(line: string, dir: 1 | 2): Promise<RouteStop[]> {
   const key = `${line}/${dir}`
   const hit = routeCache.get(key)
   if (hit) return hit

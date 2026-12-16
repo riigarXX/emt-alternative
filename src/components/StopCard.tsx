@@ -17,13 +17,15 @@ interface Props {
   // favoritos: nombre propio, líneas a mostrar y el editor de ambos (en modo edición)
   alias?: string
   onlyLines?: string[]
+  // nombre del filtro en los textos ("la línea 27"); por defecto, las líneas del favorito
+  linesLabel?: string
   editor?: ReactNode
   // fuera del modo edición: botones junto al título y un panel desplegable bajo la cabecera
   actions?: ReactNode
   panel?: ReactNode
 }
 
-export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, editor, actions, panel }: Props) {
+export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, alias, onlyLines, linesLabel, editor, actions, panel }: Props) {
   const [showAll, setShowAll] = useState(false)
   const loaded = state?.lines ? state : null
   const lines = loaded?.lines
@@ -56,7 +58,7 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
           {loaded.error ? `No se pudo actualizar. Datos de ${ago(loaded.t, now)}.` : `Datos de ${ago(loaded.t, now)}. Actualizando…`}
         </p>
       )}
-      {lines && !keys.length && <p className="muted pad">{hidden ? 'Sin autobuses próximos de tus líneas.' : 'Sin autobuses próximos en esta parada.'}</p>}
+      {lines && !keys.length && <p className="muted pad">{hidden ? `Sin autobuses próximos de ${linesLabel ?? 'tus líneas'}.` : 'Sin autobuses próximos en esta parada.'}</p>}
 
       {loaded && keys.map((line) => {
         const [a, b] = loaded.lines[line]
@@ -82,7 +84,7 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
       })}
       {onlyLines?.length && (showAll || hidden > 0) ? (
         <button className="lines-toggle" aria-expanded={showAll} onClick={() => { buzz(); setShowAll(!showAll) }}>
-          {showAll ? 'Ver solo mis líneas' : `Ver todas (${hidden} más)`}
+          {showAll ? `Ver solo ${linesLabel ?? 'mis líneas'}` : `Ver todas (${hidden} más)`}
         </button>
       ) : null}
     </section>

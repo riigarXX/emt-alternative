@@ -4,6 +4,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { SOL, stopsInBounds } from '../lib/logic'
 import type { GeoPos, LatLon, LocatedStop, MapMemory, Stop } from '../lib/types'
+import { TILE_OPTIONS, TILES } from './mapShared'
 
 const MIN_ZOOM = 15 // más lejos habría cientos de paradas amontonadas
 const MAX_MARKERS = 150
@@ -18,14 +19,6 @@ const STOP: L.CircleMarkerOptions = { radius: 7, color: '#0071e3', weight: 3, fi
 const FAV: L.CircleMarkerOptions = { ...STOP, radius: 9, color: '#1c1c1e', weight: 2.5, fillColor: '#ffcc00' }
 const SELECTED: L.CircleMarkerOptions = { ...STOP, radius: 12, color: '#ffffff', weight: 4, fillColor: '#1c1c1e' }
 const ME = { radius: 8, color: '#fff', weight: 3, fillColor: '#007aff', fillOpacity: 1 } satisfies L.CircleMarkerOptions
-
-// Teselas estándar de OpenStreetMap (sin clave).
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const TILE_OPTIONS: L.TileLayerOptions = {
-  maxZoom: 19,
-  attribution:
-    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-}
 
 const isLocated = (s: Stop | undefined): s is LocatedStop => Boolean(s && Number.isFinite(s.lat))
 

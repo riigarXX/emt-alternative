@@ -480,12 +480,22 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 .recents-clear:focus-visible { outline-offset: -2px; }
 .recents + .empty.small { padding-top: var(--s2); }
 
+/* resultados por línea: fila de placas sobre la lista de paradas */
+.line-results-chips { display: flex; flex-wrap: wrap; gap: 0 var(--s2); margin: 0 var(--s4) var(--s5); }
+.line-result {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: var(--r-pill);
+  transition: transform var(--t-press) var(--spring);
+}
+.line-result:active { transform: scale(.9); }
+.line-result:focus-visible { outline-offset: 2px; }
+.stop-results .recents-head { margin-top: var(--s3); }
+
 /* favorito: círculo amarillo con estrella oscura */
 .star { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
 .star.on { background: var(--fav); color: #1c1c1e; animation: pop var(--t-med) var(--spring); }
 
 @media (hover: hover) {
-  .arrival:hover, .result-open:hover, .cloud-nudge-open:hover, .lines-toggle:hover { background: var(--row-hover); }
+  .arrival:hover, .result-open:hover, .cloud-nudge-open:hover, .lines-toggle:hover, .route-stop:hover { background: var(--row-hover); }
   .icon-btn:hover, .map-locate:hover, .live-map-recenter:hover { filter: brightness(.97); }
 }
 
@@ -699,6 +709,33 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 .route li.user .dot { width: 30px; height: 30px; margin: 0 -4px; background: var(--label); box-shadow: inset 0 0 0 6px var(--elevated), 0 0 0 3px var(--label); }
 .route li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .route em { font-style: normal; font-size: var(--fs-sm); font-weight: 600; color: var(--accent-text); }
+/* parada pulsable: ocupa toda la fila (también el relleno vertical del li) */
+.route .route-stop {
+  flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  margin: -10px calc(-1 * var(--s2)); padding: 10px var(--s2); border-radius: var(--r-sm);
+  text-align: left; color: inherit; font: inherit; transition: background-color var(--t-fast);
+}
+.route-stop:active { background: var(--row-press); }
+.route-stop:focus-visible { outline-offset: -3px; }
+.route-stop-no { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* ---------- vista de línea ---------- */
+.line-hero { display: flex; flex-direction: column; gap: var(--s2); }
+.line-title { display: flex; align-items: center; gap: var(--s2); }
+.line-title .chip { min-width: 58px; height: 40px; padding: 0 10px; border-radius: 12px; font-size: 22px; }
+.line-ends { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--fs-md); }
+.segmented.line-dirs { width: 100%; margin-top: var(--s1); }
+.line-dirs button { flex: 1; min-width: 0; }
+.line-dirs button svg { flex: none; width: 14px; height: 14px; }
+.line-dirs button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line-view { --kind: var(--day); }
+.line-view.kind-night { --kind: var(--label); }
+.line-view.kind-special { --kind: var(--special); }
+.line-live { margin-bottom: var(--s4); }
+.line-live .card { margin-bottom: 0; }
+.section-title { margin: var(--s2) var(--s4); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+ol.route.line-route { margin-bottom: var(--s5); }
+.line-view .live-map-wrap { margin-bottom: var(--s5); }
 .busmark {
   flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
   border-radius: var(--r-pill); background: var(--accent-fill); color: var(--on-accent); font-size: var(--fs-sm); font-weight: 600;
@@ -759,6 +796,8 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 @media (max-width: 359px) {
   .nearby-hero { padding-inline: var(--s3); }
   .nearby-hero h1 { font-size: 28px; }
+  .line-title .chip { min-width: 50px; height: 36px; font-size: 19px; }
+  .line-dirs button { padding: 0 var(--s2); }
 }
 
 .near-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin: 0 0 var(--s1) var(--s4); color: var(--muted); font-size: var(--fs-sm); }

@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **2 tareas finalizadas** repartidas en **1 categoría**: ✅ 2 finalizadas.
+Hay **3 tareas finalizadas** repartidas en **1 categoría**: ✅ 3 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -21,7 +21,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 2 | Funcionalidad nueva que el producto todavía no tiene. |
+| ✨ **Features** <br>`feature` | 3 | Funcionalidad nueva que el producto todavía no tiene. |
 | 🚀 **Mejoras** <br>`mejora` | — | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
@@ -59,11 +59,12 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **2** tareas · ✅ 2 finalizadas
+> **3** tareas · ✅ 3 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ed4656bd-155d-4498-9578-93454144326a | Paradas recientes en Buscar | Guardar las últimas paradas consultadas (máx. 8) en localStorage y mostrarlas en la pestaña Buscar cuando no hay texto, con opción de borrarlas. Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | c05eed2d-13df-4399-8d7d-2ee83c8102ce | Últimos tiempos sin conexión | Persistir los últimos tiempos recibidos por parada y mostrarlos (marcados como antiguos, con "hace X min") al abrir sin red; no mostrar datos de más de 30 min. Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| 624e570d-7aca-4dab-9d0e-0c3c3873b26c | Buscar por línea | El buscador reconoce números/códigos de línea (27, N2, C1) y abre su recorrido completo con los buses en directo; reutiliza el endpoint de paradas de línea. Agentes implicados: implementador, estilista. Nota: Sin endpoint de buses por línea: se muestran los próximos buses de la línea en la parada más cercana (≤1,5 km) o favorita. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- task-manager:end -->

@@ -18,9 +18,10 @@ import { buzz } from './lib/format'
 import { cleanLaunchParams, readLaunch, shareStop } from './lib/launch'
 import { cancelPushAlert, registerPushAlert, takeFiredMark } from './lib/push'
 import { addRecent, parseRecents } from './lib/recents'
-import type { ArrivalAlert, Fav, Layer, MapMemory, RouteParams, Stop, Tab } from './lib/types'
+import type { ArrivalAlert, Fav, Layer, LineParams, MapMemory, RouteParams, Stop, Tab } from './lib/types'
 
 type RouteLayer = Extract<Layer, { type: 'route' }>
+type LineLayer = Extract<Layer, { type: 'line' }>
 
 interface Toast {
   msg: string
@@ -56,7 +57,10 @@ export default function App() {
 
   // mientras se deshace el historial tras cambiar de pestaña, lo de la anterior no se pinta
   const layers = nav.stack.filter((l) => l.tab === tab)
-  const openStop = layers.find((l) => l.type === 'stop')?.stop
+  // parada y línea son pantallas completas: se ve la última abierta (una parada abierta desde una línea)
+  const screen = layers.filter((l) => l.type === 'stop' || l.type === 'line').at(-1)
+  const openStop = screen?.type === 'stop' ? screen.stop : undefined
+  const openLine = layers.find((l): l is LineLayer => l.type === 'line')
   const peek = layers.find((l) => l.type === 'peek')?.stop
   const route = layers.find((l): l is RouteLayer => l.type === 'route')
   const accountOpen = auth.enabled && layers.some((l) => l.type === 'account')
@@ -70,6 +74,12 @@ export default function App() {
 
   const pushStop = (stop: Stop) => nav.push({ type: 'stop', tab, stop })
   const pushRoute = (r: RouteParams) => nav.push({ type: 'route', tab, ...r })
+  const pushLine = (line: string) => nav.push({ type: 'line', tab, line, dir: 1, view: 'list' })
+  // sentido y modo se guardan en la propia capa (sin apilar historial) para que sobrevivan a recargas
+  const updateLine = (patch: Partial<Pick<LineParams, 'dir' | 'view'>>) => {
+    const top = nav.stack.at(-1)
+    if (top?.type === 'line') nav.replaceTop({ ...top, ...patch })
+  }
   // tocar otra parada cambia la tarjeta abierta sin apilar historial; tocar el mapa la cierra
   const selectOnMap = (stop: Stop | null) => {
     if (!stop) {
@@ -246,7 +256,21 @@ export default function App() {
         />
       )}
       {tab === 'search' && (
-        <Search open={openStop} onOpen={pushStop} recents={recents} onClearRecents={() => { buzz(); setRecents([]) }} onBack={nav.back} isFav={isFav} toggleFav={toggleFav} onOpenRoute={pushRoute} tools={tools} />
+        <Search
+          open={openStop}
+          onOpen={pushStop}
+          line={openLine}
+          onOpenLine={pushLine}
+          onLineChange={updateLine}
+          userPos={geo.pos}
+          recents={recents}
+          onClearRecents={() => { buzz(); setRecents([]) }}
+          onBack={nav.back}
+          isFav={isFav}
+          toggleFav={toggleFav}
+          onOpenRoute={pushRoute}
+          tools={tools}
+        />
       )}
       {tab === 'map' && (
         <Nearby

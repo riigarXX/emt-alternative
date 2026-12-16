@@ -84,11 +84,22 @@ export interface RouteParams {
   t: number
 }
 
+export type LineDir = 1 | 2
+export type LineViewMode = 'list' | 'map'
+
+// Vista de una línea: sentido y modo elegidos viajan en la capa para sobrevivir a recargas y a volver.
+export interface LineParams {
+  line: string
+  dir: LineDir
+  view: LineViewMode
+}
+
 // Pantallas superpuestas guardadas en history.state.
 export type Layer =
   | { type: 'stop'; tab: Tab; stop: Stop }
   | { type: 'peek'; tab: Tab; stop: Stop }
   | ({ type: 'route'; tab: Tab } & RouteParams)
+  | ({ type: 'line'; tab: Tab } & LineParams)
   | { type: 'account'; tab: Tab }
 
 export interface MapMemory {

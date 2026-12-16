@@ -6,6 +6,7 @@ import { buzz } from '../lib/format'
 import { SOL } from '../lib/logic'
 import type { LatLon, RouteInfo } from '../lib/types'
 import { Icon, I } from './Icon'
+import { escapeHtml, TILE_OPTIONS, TILES } from './mapShared'
 
 const ANIM_MS = 1000
 const FOCUS_ZOOM = 16
@@ -23,14 +24,6 @@ const STOP_DOT: L.CircleMarkerOptions = { radius: 5, color: '#007aff', weight: 3
 const PASSED_DOT: L.CircleMarkerOptions = { ...STOP_DOT, color: '#aeaeb2' }
 const USER_DOT: L.CircleMarkerOptions = { radius: 9, color: '#fff', weight: 3, fillColor: '#1c1c1e', fillOpacity: 1, interactive: false }
 
-// Teselas estándar de OpenStreetMap (sin clave).
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const TILE_OPTIONS: L.TileLayerOptions = {
-  maxZoom: 19,
-  attribution:
-    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-}
-
 export interface BusOnMap {
   pos: LatLon
   estimated: boolean // sin GPS: se usa la parada estimada del recorrido
@@ -44,9 +37,6 @@ interface Props {
   bus: BusOnMap | null
   note: string // antigüedad del dato o aviso de posición estimada
 }
-
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c)
 
 const busIcon = (line: string, estimated: boolean) =>
   L.divIcon({
