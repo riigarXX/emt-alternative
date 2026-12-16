@@ -114,7 +114,8 @@
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --nav-h: 52px;
-  --hero-h: 52px;
+  /* cabecera de Cercanas: título + dos conmutadores apilados (40 + 4 + 40) y su margen inferior */
+  --hero-h: 92px;
   --tabs-h: 62px;
   --tabs-gap: max(16px, calc(var(--safe-b) - 4px));
   /* altura que ocupa la barra de pestañas flotante desde el borde inferior */
@@ -949,6 +950,26 @@ ol.route.line-route { margin-bottom: var(--s5); }
 .p5-burst::before { inset: 3px; background: #fff; }
 .p5-burst::after { inset: 6px; background: var(--p5-red); }
 
+/* estación de BiciMAD: cartela angulosa (contorno negro, filo blanco, relleno por disponibilidad) con las bicis */
+.bike-mark { background: none; border: 0; }
+.bike-mark:has(> .sel) { filter: drop-shadow(3px 3px 0 var(--p5-ink)); }
+.bike-pin {
+  --pin-edge: var(--p5-ink); --pin-fill: var(--p5-red);
+  position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; height: 100%;
+  background: var(--pin-edge); color: #fff;
+  clip-path: polygon(12% 3%, 100% 0, 91% 90%, 0 100%);
+  font-family: var(--font); font-size: 13px; font-weight: 900; font-style: italic; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.bike-pin::before, .bike-pin::after { content: ''; position: absolute; z-index: -1; clip-path: inherit; }
+.bike-pin::before { inset: 2.5px; background: #fff; }
+.bike-pin::after { inset: 4.5px; background: var(--pin-fill); }
+.bike-pin.bike-low { --pin-fill: #fff; color: var(--p5-red); }
+.bike-pin.bike-empty { --pin-fill: var(--p5-ink); }
+.bike-pin.bike-off { --pin-edge: #3a3a3c; --pin-fill: #a1a1a6; color: #1c1c1e; }
+.bike-pin.sel { font-size: 17px; }
+.bike-pin.sel::before { inset: 3.5px; }
+.bike-pin.sel::after { inset: 6px; }
+
 /* etiquetas de Leaflet: caja negra recortada en diagonal, texto blanco y filo rojo (sin flecha) */
 .leaflet-container .leaflet-tooltip {
   padding: 4px 12px 6px; border: 0; border-radius: 0; background: var(--p5-ink); color: #fff; box-shadow: inset 0 -3px 0 var(--p5-red);
@@ -975,6 +996,10 @@ ol.route.line-route { margin-bottom: var(--s5); }
   height: var(--hero-h); padding: 0 var(--s4) var(--s2);
 }
 .nearby-hero h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* conmutadores Mapa/Lista y Bus/BiciMAD apilados en la columna derecha, con el mismo ancho */
+.nearby-hero > .segmented { grid-column: 2; }
+.nearby-hero > .segmented button { flex: 1; }
+.nearby-hero > .layer-switch { margin-top: var(--s1); }
 @media (max-width: 389px) {
   .segmented svg { display: none; }
 }
@@ -986,8 +1011,9 @@ ol.route.line-route { margin-bottom: var(--s5); }
 }
 
 .near-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin: 0 0 var(--s1) var(--s4); color: var(--muted); font-size: var(--fs-sm); }
+.near-bar > span { flex: 1 1 14em; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .near-bar button {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 0 var(--s2);
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 0 var(--s2);
   color: var(--accent-text); font-size: var(--fs-md); font-weight: 500; transition: opacity var(--t-fast);
 }
 .near-bar button:active { opacity: .5; }
@@ -1075,6 +1101,57 @@ ol.route.line-route { margin-bottom: var(--s5); }
 .peek-info .chips { flex: none; flex-wrap: nowrap; align-self: stretch; margin-right: -96px; overflow-x: auto; scrollbar-width: none; }
 .peek-info .chips > * { flex: none; }
 .primary.peek-cta { flex: none; width: 100%; height: 48px; min-height: 48px; padding: 0 var(--s4); }
+
+/* ---------- BiciMAD: tarjeta, contadores y filas ---------- */
+/* la tarjeta de estación lleva dirección, contadores y hora: es algo más alta y su cabecera crece */
+.map-wrap:has(.bike-peek) { --peek-h: 204px; }
+.bike-peek .peek-head { flex: 1; height: auto; min-height: 0; }
+.bike-tag {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-pill);
+  background: var(--p5-red); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+}
+.bike-peek.off .bike-tag { background: var(--p5-ink); }
+.bike-address {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  color: var(--muted); font-size: var(--fs-sm); line-height: 1.35;
+}
+.bike-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bike-count {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--r-pill);
+  font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.bike-count.bike-ok { background: var(--p5-red); color: #fff; }
+.bike-count.bike-low { background: #fff; color: var(--p5-ink); box-shadow: inset 0 0 0 2px var(--p5-red); }
+.bike-count.bike-empty { background: var(--p5-ink); color: #fff; }
+.bike-count.bike-docks { background: var(--fill); color: var(--label); }
+.bike-off-note { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.bike-updated { color: var(--muted); font-size: var(--fs-xs); line-height: 1.3; }
+.bike-peek .bike-counts, .bike-peek .bike-off-note, .bike-peek .bike-updated { flex: none; padding-left: var(--s1); }
+.bike-peek .bike-off-note { padding-block: 5px; }
+@media (prefers-color-scheme: dark) {
+  .bike-count.bike-empty { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32); }
+  .bike-peek.off .bike-tag { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32); }
+}
+
+/* filas de estación: misma lista inset grouped que las paradas; contadores apilados a la derecha */
+.bike-row {
+  position: relative; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px;
+  padding: var(--s3) var(--s3) var(--s3) var(--s4); background: var(--surface); color: var(--label); text-align: left;
+  transition: background-color var(--t-fast);
+}
+.bike-row:not(.bike-row + .bike-row) { border-radius: var(--r-card) var(--r-card) 0 0; }
+.bike-row:not(:has(+ .bike-row)) { margin-bottom: var(--s5); border-bottom-left-radius: var(--r-card); border-bottom-right-radius: var(--r-card); }
+.bike-row + .bike-row::before { content: ''; position: absolute; top: 0; left: var(--s4); right: 0; border-top: .5px solid var(--separator); }
+.bike-row:active { background: var(--row-press); }
+.bike-row:focus-visible { outline-offset: -3px; }
+.bike-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.bike-row-info strong { font-size: var(--fs-body); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.bike-row .bike-counts { flex: none; flex-direction: column; align-items: flex-end; gap: 4px; }
+.bike-row .bike-off-note { flex: none; max-width: 9em; text-align: right; }
+.bike-row.off .bike-row-info strong { color: var(--muted); }
+@media (hover: hover) {
+  .bike-row:hover { background: var(--row-hover); }
+}
 
 /* en el mapa el aviso sale arriba para no tapar la tarjeta ni el botón de ubicación */
 .map-main ~ .toast, .map-main ~ .alert-banner { top: calc(var(--nav-h) + var(--safe-t) + var(--hero-h) + 48px); bottom: auto; }

@@ -1,5 +1,7 @@
 // Piezas comunes de los mapas Leaflet (todos se cargan en diferido).
 import L from 'leaflet'
+import { bikeLevel } from '../lib/bicimad'
+import type { BikeStation } from '../lib/types'
 
 // Teselas estándar de OpenStreetMap (sin clave).
 export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -42,3 +44,23 @@ export const BURST_ICON = mark('p5-burst', 32)
 export const BURST_BIG_ICON = mark('p5-burst', 42)
 // desplazamiento de la etiqueta permanente sobre el estallido pequeño
 export const BURST_LABEL_OFFSET: L.PointTuple = [0, -18]
+
+// Estación de BiciMAD: cartela angulosa con el número de bicis, coloreada por disponibilidad (gris si
+// está inactiva). Los iconos se reutilizan: solo hay unas pocas combinaciones de clase y número.
+const bikeIcons = new Map<string, L.DivIcon>()
+export function bikeIcon(s: Pick<BikeStation, 'bikes' | 'active'>, selected: boolean): L.DivIcon {
+  const state = s.active ? `bike-${bikeLevel(s)}` : 'bike-off'
+  const label = s.active ? String(Math.min(s.bikes, 99)) : '–'
+  const key = `${state}|${label}|${selected ? 1 : 0}`
+  let icon = bikeIcons.get(key)
+  if (!icon) {
+    const size = selected ? 40 : 30
+    icon = L.divIcon({
+      className: 'p5-mark bike-mark',
+      iconSize: [size, size],
+      html: `<span class="bike-pin ${state}${selected ? ' sel' : ''}">${label}</span>`,
+    })
+    bikeIcons.set(key, icon)
+  }
+  return icon
+}

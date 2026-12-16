@@ -1,6 +1,6 @@
 // Lógica pura (sin DOM ni React): paradas por posición y cuenta atrás.
 import { haversine } from './geo'
-import type { LatLon, LocatedStop, Stop, StopWithDist } from './types'
+import type { LatLon } from './types'
 
 export const SOL: LatLon = { lat: 40.4169, lon: -3.7035 }
 const FAR_M = 5000
@@ -16,16 +16,20 @@ export function liveEta(eta: number, t: number, now: number): number {
   return Math.max(0, Math.round(eta - elapsed / 1000))
 }
 
-const located = (s: Stop): s is LocatedStop => Number.isFinite(s.lat) && Number.isFinite(s.lon)
-const byDist = (a: StopWithDist, b: StopWithDist) => a.dist - b.dist
-const withDist = (list: LocatedStop[], from: LatLon): StopWithDist[] =>
-  list.map((s) => ({ ...s, dist: haversine(from, s) })).sort(byDist)
+// Sirven para paradas y para estaciones de BiciMAD: cualquier cosa con posición (quizá ausente).
+type MaybeLocated = { lat?: number; lon?: number }
+type Located<T> = T & LatLon
+type WithDist<T> = Located<T> & { dist: number }
 
-export function nearestStops(list: Stop[], pos: LatLon, limit = 20): StopWithDist[] {
+const located = <T extends MaybeLocated>(s: T): s is Located<T> => Number.isFinite(s.lat) && Number.isFinite(s.lon)
+const withDist = <T extends MaybeLocated>(list: Located<T>[], from: LatLon): WithDist<T>[] =>
+  list.map((s) => ({ ...s, dist: haversine(from, s) })).sort((a, b) => a.dist - b.dist)
+
+export function nearestStops<T extends MaybeLocated>(list: T[], pos: LatLon, limit = 20): WithDist<T>[] {
   return withDist(list.filter(located), pos).slice(0, limit)
 }
 
-export const isFar = (nearest: StopWithDist[]) => nearest.length > 0 && nearest[0].dist > FAR_M
+export const isFar = (nearest: { dist: number }[]) => nearest.length > 0 && nearest[0].dist > FAR_M
 
 export interface Bounds {
   south: number
@@ -35,7 +39,7 @@ export interface Bounds {
 }
 
 // Paradas dentro del rectángulo visible. Si superan el límite, ganan las más centradas.
-export function stopsInBounds(list: Stop[], { south, west, north, east }: Bounds, center: LatLon, limit: number) {
+export function stopsInBounds<T extends MaybeLocated>(list: T[], { south, west, north, east }: Bounds, center: LatLon, limit: number) {
   const inside = list.filter(located).filter((s) => s.lat >= south && s.lat <= north && s.lon >= west && s.lon <= east)
   return {
     total: inside.length,

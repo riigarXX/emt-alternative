@@ -63,6 +63,23 @@ export interface Schedule {
   lastFiredOn: string | null
 }
 
+// Estación de BiciMAD. `bikes`: bicis disponibles; `docks`: anclajes libres; `total`: anclajes de la estación.
+export interface BikeStation extends LatLon {
+  id: string
+  name: string
+  address: string
+  bikes: number
+  docks: number
+  total: number
+  active: boolean
+}
+
+// Disponibilidad de bicis para colorear: ninguna, pocas o suficientes.
+export type BikeLevel = 'empty' | 'low' | 'ok'
+
+// Capa que se ve en Cercanas.
+export type NearbyLayer = 'bus' | 'bike'
+
 export type LocatedStop = Stop & LatLon
 export type StopWithDist = LocatedStop & { dist: number }
 
@@ -190,6 +207,19 @@ export interface EmtLineStop {
   stopId?: EmtId
   name?: string
   geometry?: EmtGeometry
+}
+
+// Estación tal como la deja nuestro proxy (api/_bicimad.ts); se vuelve a validar al recibirla.
+export interface EmtBikeStation {
+  id?: unknown
+  name?: unknown
+  address?: unknown
+  lat?: unknown
+  lon?: unknown
+  bikes?: unknown
+  docks?: unknown
+  total?: unknown
+  active?: unknown
 }
 
 export type EmtLineStopsData = { stops?: EmtLineStop[] } | Array<EmtLineStop & { stops?: EmtLineStop[] }>

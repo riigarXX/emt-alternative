@@ -3,20 +3,37 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { SOL, stopsInBounds } from '../lib/logic'
-import type { GeoPos, LatLon, LocatedStop, MapMemory, Stop } from '../lib/types'
-import { BURST_BIG_ICON, FAV_ICON, ME_ACCURACY, ME_DOT, ME_HALO, STOP_MARK, TILE_OPTIONS, TILES } from './mapShared'
+import type { BikeStation, GeoPos, LatLon, LocatedStop, MapMemory, NearbyLayer, Stop } from '../lib/types'
+import { BURST_BIG_ICON, FAV_ICON, ME_ACCURACY, ME_DOT, ME_HALO, STOP_MARK, TILE_OPTIONS, TILES, bikeIcon } from './mapShared'
 
 const MIN_ZOOM = 15 // más lejos habría cientos de paradas amontonadas
 const MAX_MARKERS = 150
 const DEFAULT_ZOOM = 16
 const USER_ZOOM = 17
 const TAP_RADIUS_PX = 26
+// BiciMAD: ~600 estaciones bastante más espaciadas que las paradas, pero cada una es un icono HTML
+const BIKE_MIN_ZOOM = 14
+const MAX_BIKE_MARKERS = 120
 
 // Paradas como círculos en canvas (baratos, hasta 150); solo las favoritas (estrella roja) y la
 // seleccionada (estallido grande) son iconos HTML, que son pocos. "Tú" es un punto negro con halo rojo.
 const STOP: L.CircleMarkerOptions = { ...STOP_MARK, radius: 7 }
 
 const isLocated = (s: Stop | undefined): s is LocatedStop => Boolean(s && Number.isFinite(s.lat))
+
+// Lo más próximo al dedo dentro del radio de toque, o null.
+function closestTo<T extends LatLon>(m: L.Map, list: T[], at: L.Point): T | null {
+  let best: T | null = null
+  let bestPx = TAP_RADIUS_PX
+  for (const s of list) {
+    const px = m.latLngToContainerPoint([s.lat, s.lon]).distanceTo(at)
+    if (px <= bestPx) {
+      best = s
+      bestPx = px
+    }
+  }
+  return best
+}
 
 interface Props {
   stops: Stop[] | null
@@ -29,16 +46,27 @@ interface Props {
   onSelect: (s: Stop | null) => void
   // objeto mutable del padre que conserva la vista al desmontar el mapa
   memory: MapMemory
+  // capa BiciMAD: en lugar de paradas se pintan estaciones
+  layer?: NearbyLayer
+  bikes?: BikeStation[] | null
+  selectedBike?: BikeStation | null
+  onSelectBike?: (s: BikeStation | null) => void
 }
 
-export default function StopMap({ stops, userPos, autoCenter, centerOn, onCentered, selected, isFav, onSelect, memory }: Props) {
+export default function StopMap({ stops, userPos, autoCenter, centerOn, onCentered, selected, isFav, onSelect, memory, layer = 'bus', bikes, selectedBike, onSelectBike }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const stopLayer = useRef<L.LayerGroup | null>(null)
   const meLayer = useRef<L.LayerGroup | null>(null)
   const shown = useRef<LocatedStop[]>([])
+  const shownBikes = useRef<BikeStation[]>([])
   const select = useRef(onSelect)
   select.current = onSelect
+  const selectBike = useRef(onSelectBike)
+  selectBike.current = onSelectBike
+  const bikeMode = layer === 'bike'
+  const bikeModeRef = useRef(bikeMode)
+  bikeModeRef.current = bikeMode
   const [moves, setMoves] = useState(0)
   const [hint, setHint] = useState('')
 
@@ -62,15 +90,13 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     m.on('dragstart', () => { memory.autoCentered = true })
     // En vez de depender de acertar en el círculo, se elige la parada más próxima al dedo.
     m.on('click', (e: L.LeafletMouseEvent) => {
-      let best: LocatedStop | null = null
-      let bestPx = TAP_RADIUS_PX
-      for (const s of shown.current) {
-        const px = m.latLngToContainerPoint([s.lat, s.lon]).distanceTo(e.containerPoint)
-        if (px <= bestPx) {
-          best = s
-          bestPx = px
-        }
+      if (bikeModeRef.current) {
+        const bike = closestTo(m, shownBikes.current, e.containerPoint)
+        if (bike) memory.autoCentered = true
+        selectBike.current?.(bike)
+        return
       }
+      const best = closestTo(m, shown.current, e.containerPoint)
       if (best) memory.autoCentered = true
       select.current(best)
     })
@@ -92,18 +118,28 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     if (!m || !layer) return
     layer.clearLayers()
     shown.current = []
-    if (m.getZoom() < MIN_ZOOM) {
-      setHint('Acerca el mapa para ver las paradas')
+    shownBikes.current = []
+    if (m.getZoom() < (bikeMode ? BIKE_MIN_ZOOM : MIN_ZOOM)) {
+      setHint(bikeMode ? 'Acerca el mapa para ver las estaciones' : 'Acerca el mapa para ver las paradas')
       return
     }
     const b = m.getBounds().pad(0.05)
     const c = m.getCenter()
-    const found = stopsInBounds(
-      stops || [],
-      { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() },
-      { lat: c.lat, lon: c.lng },
-      MAX_MARKERS
-    )
+    const area = { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }
+    const center = { lat: c.lat, lon: c.lng }
+    if (bikeMode) {
+      const found = stopsInBounds(bikes || [], area, center, MAX_BIKE_MARKERS)
+      setHint(found.total > found.stops.length ? 'Acerca el mapa para ver todas las estaciones' : '')
+      const list: BikeStation[] = found.stops.filter((s) => s.id !== selectedBike?.id)
+      if (selectedBike) list.push(selectedBike)
+      shownBikes.current = list
+      for (const s of list) {
+        const sel = s.id === selectedBike?.id
+        L.marker([s.lat, s.lon], { icon: bikeIcon(s, sel), interactive: false, keyboard: false, zIndexOffset: sel ? 1000 : 0 }).addTo(layer)
+      }
+      return
+    }
+    const found = stopsInBounds(stops || [], area, center, MAX_MARKERS)
     setHint(found.total > found.stops.length ? 'Acerca el mapa para ver todas las paradas' : '')
     // la seleccionada va la última para quedar por encima
     const list: LocatedStop[] = found.stops.filter((s) => s.id !== selected?.id)
@@ -114,7 +150,7 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
       else if (isFav(s.id)) L.marker([s.lat, s.lon], { icon: FAV_ICON, interactive: false, keyboard: false }).addTo(layer)
       else L.circleMarker([s.lat, s.lon], STOP).addTo(layer)
     }
-  }, [moves, stops, selected, isFav])
+  }, [moves, stops, selected, isFav, bikeMode, bikes, selectedBike])
 
   useEffect(() => {
     const layer = meLayer.current
@@ -150,11 +186,17 @@ export default function StopMap({ stops, userPos, autoCenter, centerOn, onCenter
     }
   }, [selected?.id])
 
+  useEffect(() => {
+    if (selectedBike) {
+      map.current?.panInside([selectedBike.lat, selectedBike.lon], { paddingTopLeft: [30, 50], paddingBottomRight: [30, 300] })
+    }
+  }, [selectedBike?.id])
+
   return (
     <>
       {/* isolation: los z-index de Leaflet (hasta 1000) no deben tapar la barra, el aviso ni la hoja */}
       {/* data-pointer: Leaflet enfoca el mapa por código al tocarlo; así el anillo de foco queda solo para teclado */}
-      <div ref={el} className="map-canvas" role="application" aria-label="Mapa de paradas" style={{ height: 'var(--map-h, 60dvh)', position: 'relative', isolation: 'isolate', zIndex: 0 }}
+      <div ref={el} className="map-canvas" role="application" aria-label={bikeMode ? 'Mapa de estaciones de BiciMAD' : 'Mapa de paradas'} style={{ height: 'var(--map-h, 60dvh)', position: 'relative', isolation: 'isolate', zIndex: 0 }}
         onPointerDown={(e) => { e.currentTarget.dataset.pointer = '' }}
         onKeyDown={(e) => { delete e.currentTarget.dataset.pointer }}
         onBlur={(e) => { delete e.currentTarget.dataset.pointer }}

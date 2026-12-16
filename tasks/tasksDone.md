@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **10 tareas finalizadas** repartidas en **2 categorías**: ✅ 10 finalizadas.
+Hay **12 tareas finalizadas** repartidas en **2 categorías**: ✅ 12 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -21,8 +21,8 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 7 | Funcionalidad nueva que el producto todavía no tiene. |
-| 🚀 **Mejoras** <br>`mejora` | 3 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| ✨ **Features** <br>`feature` | 8 | Funcionalidad nueva que el producto todavía no tiene. |
+| 🚀 **Mejoras** <br>`mejora` | 4 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
 | 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
@@ -59,7 +59,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **7** tareas · ✅ 7 finalizadas
+> **8** tareas · ✅ 8 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -70,18 +70,20 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | 45c263b7-360c-4835-81aa-2f82ab30c35b | Favoritos contextuales | Ordenar/destacar favoritos por cercanía y franja horaria. Agentes implicados: implementador, estilista. Cercanía ≤400 m (sin pedir permiso) y franjas mañana/tarde/noche por favorito; sin distinción laborables/fin de semana. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 22c6923b-9c6d-445b-9fc5-5b55d2e72996 | Avisos recurrentes | Avisos de llegada programados (p. ej. laborables a las 8:10) además del aviso único actual (que caduca a 60 min); afecta a Supabase (push_alerts, cron, Edge Function push-alerts). Agentes implicados: implementador, estilista. Requiere ejecutar supabase/migrations/0005_push_schedules.sql y redesplegar la Edge Function push-alerts (ver README). | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | ca1c9e10-407a-417d-bc08-c3a751bd8ba4 | Onboarding e invitación a instalar | Primera vez sin favoritos: proponer paradas cercanas y guía para instalar la PWA (beforeinstallprompt en Android, instrucciones en iOS, necesario para push). Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| a327e133-9a02-4db2-8378-5b4c7a704eae | BiciMAD y otros transportes en Cercanas | Mostrar BiciMAD y otros transportes en la pestaña Cercanas. Agentes implicados: implementador, estilista. Solo BiciMAD (GET /v1/transport/bicimad/stations/ vía proxy, caché 60 s). Pendiente verificar en producción que el endpoint sigue activo y los nombres de campos. Metro/Cercanías no incluidos. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras
 
 > Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez.
 >
-> **3** tareas · ✅ 3 finalizadas
+> **4** tareas · ✅ 4 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a98e9287-0162-49ac-8fcc-36e729c5b50e | Tests de la lógica pura | Añadir runner de tests (p. ej. Vitest) y cubrir src/lib/logic.ts, format.ts, locateBus/fitGps de api.ts y la fusión de favoritos de useFavoritesSync. Agentes implicados: implementador. Vitest 2, 9 ficheros en src/lib (~130 tests). Ejecutar con `node node_modules/vitest/vitest.mjs run` si npm run falla. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 1991f694-cdd0-42f3-a120-5fb5f8fa0388 | Limpieza del repo | Eliminar sh.exe.stackdump de la raíz y comprobar que dist/ está en .gitignore. Agentes implicados: implementador. dist/ y *.stackdump ya estaban en .gitignore; se borró el stackdump local. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 2f14cf1b-8bdc-4af7-9c0a-62cf6481e80a | Badge en el icono con minutos del aviso activo | Mostrar en el icono de la app los minutos del aviso activo usando la Badging API. Agentes implicados: implementador. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| 1a6e930b-438d-4c14-8a85-a28f6e55f133 | Icono maskable propio | Crear public/icon-maskable-512.png (y 192) con margen de zona segura del 80 % y usarlo como purpose maskable en el manifest; añadir apple-touch-icon de 180×180. | estilista | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- task-manager:end -->

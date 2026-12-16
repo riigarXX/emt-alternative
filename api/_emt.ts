@@ -1,9 +1,11 @@
 // Proxy hacia la API MobilityLabs de la EMT. Corre en el servidor (Vercel Function o
 // middleware de Vite en desarrollo): las credenciales EMT_CLIENT_ID / EMT_PASSKEY
 // nunca llegan al navegador.
+import { slimBikeStations } from './_bicimad.js'
+
 const BASE = 'https://openapi.emtmadrid.es'
 
-type RouteKind = 'stopList' | 'arrivals' | 'lineStops'
+type RouteKind = 'stopList' | 'arrivals' | 'lineStops' | 'bikeStations'
 
 // Lista cerrada de lo que usa la app. Las regex van ancladas y no admiten `.` ni `%`:
 // con un filtro por prefijo, un `%2e%2e` salía del prefijo y llegaba a otras APIs con nuestro token.
@@ -11,16 +13,21 @@ const ROUTES: { kind: RouteKind; method: string; re: RegExp }[] = [
   { kind: 'stopList', method: 'GET', re: /^\/v1\/transport\/busemtmad\/stops\/list\/?$/ },
   { kind: 'arrivals', method: 'POST', re: /^\/v2\/transport\/busemtmad\/stops\/\d+\/arrives\/?$/ },
   { kind: 'lineStops', method: 'GET', re: /^\/v1\/transport\/busemtmad\/lines\/([A-Za-z0-9]+)\/stops\/([12])\/?$/ },
+  { kind: 'bikeStations', method: 'GET', re: /^\/v1\/transport\/bicimad\/stations\/?$/ },
 ]
 const OK_CODES = ['00', '01']
 const BAD_TOKEN_CODE = '80'
 
 export type Env = Record<string, string | undefined>
 
+// Caché en la CDN de una respuesta correcta: `long` para lo que casi no cambia (listado, recorridos),
+// `short` para la disponibilidad de BiciMAD, que cambia cada minuto.
+export type CacheKind = 'long' | 'short'
+
 export interface ProxyResult {
   status: number
   json: unknown
-  cache?: boolean
+  cache?: CacheKind
 }
 
 // Respuestas de la EMT: solo los campos que se leen, todos opcionales porque llegan de fuera.
@@ -150,6 +157,15 @@ export async function emtProxy(method: string | undefined, path: string, body: u
     const { r, json } = await request(upstreamPath, upstreamMethod, upstreamBody)
 
     const ok = OK_CODES.includes(json.code ?? '')
+    if (route.kind === 'bikeStations') {
+      // Solo con estaciones utilizables: una lista vacía cacheada dejaría el mapa sin bicis un rato.
+      const stations = r.ok && ok ? slimBikeStations(json.data) : []
+      if (!stations.length) {
+        const code = json.code ? ` (código ${String(json.code).slice(0, 8)})` : ''
+        return { status: r.ok ? 502 : r.status, json: { error: `BiciMAD no devolvió estaciones${code}` } }
+      }
+      return { status: 200, json: { code: json.code, data: stations }, cache: 'short' }
+    }
     const usable = isStopList ? ok && Array.isArray(json.data) && json.data.length > 0 : hasData(route.kind, json)
     // Un error no puede salir como 200: se vería como "sin autobuses" y la CDN lo guardaría un día.
     // No reenviamos `description`: la EMT a veces incluye en ella el accessToken.
@@ -162,7 +178,7 @@ export async function emtProxy(method: string | undefined, path: string, body: u
       // sin la correspondencia de líneas es mejor fallar que dejar cacheado un listado erróneo
       // (las llegadas se reenvían tal cual, incluida la `geometry` con el GPS de cada bus)
       json: isStopList ? slimStops(json, await getLineInfo(request)) : json,
-      cache: route.kind !== 'arrivals' && ok && usable,
+      cache: route.kind !== 'arrivals' && ok && usable ? 'long' : undefined,
     }
   } catch (e) {
     return { status: e instanceof HttpError ? e.status : 502, json: { error: e instanceof Error ? e.message : String(e) } }

@@ -1,12 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useBikeStations } from '../hooks/useBikeStations'
 import type { Geolocation } from '../hooks/useGeolocation'
+import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useStopReturn } from '../hooks/useStopReturn'
 import { useStops } from '../hooks/useStops'
 import { useVisible } from '../hooks/useVisible'
-import { buzz, fmtDist } from '../lib/format'
+import { bikeLevel } from '../lib/bicimad'
+import { ago, buzz, fmtDist } from '../lib/format'
 import { haversine } from '../lib/geo'
 import { isFar, nearestStops } from '../lib/logic'
-import type { GeoStatus, LatLon, MapMemory, RouteParams, Stop } from '../lib/types'
+import type { BikeStation, GeoStatus, LatLon, MapMemory, NearbyLayer, RouteParams, Stop } from '../lib/types'
 import { Icon, I } from './Icon'
 import { MapBoundary } from './MapBoundary'
 import { StarButton, StopLines, StopNumber, StopRow, StopsError } from './StopRow'
@@ -33,6 +36,8 @@ interface Props {
 }
 
 const MODES: [NearbyMode, string, string][] = [['map', 'Mapa', I.map], ['list', 'Lista', I.pin]]
+const LAYERS: [NearbyLayer, string, string][] = [['bus', 'Bus', I.bus], ['bike', 'BiciMAD', I.bike]]
+const NEAR_BIKES = 10
 
 /* ---------- Cercanas: mapa y lista ---------- */
 export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, onOpen, onBack, isFav, toggleFav, onOpenRoute, tools }: Props) {
@@ -44,6 +49,23 @@ export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, on
   const far = isFar(nearest)
   const openStop = useStopReturn(open, onOpen)
   const clearCenter = useCallback(() => setCenterOn(null), [])
+
+  // BiciMAD solo se descarga (y refresca) con su capa activa y sin una parada abierta encima
+  const [layer, setLayer] = useLocalStorage<NearbyLayer>('bus.nearbyLayer', 'bus')
+  const bikeLayer = layer === 'bike'
+  const bikes = useBikeStations(bikeLayer && !open)
+  const [bikeId, setBikeId] = useState<string | null>(null)
+  // se busca en la última lista para que la tarjeta muestre los datos recién refrescados
+  const selBike = (bikeLayer && bikeId && bikes.stations?.find((s) => s.id === bikeId)) || null
+  const nearestBikes = useMemo(
+    () => (bikeLayer && bikes.stations && pos ? nearestStops(bikes.stations, pos, NEAR_BIKES) : []),
+    [bikeLayer, bikes.stations, pos]
+  )
+  const bikesFar = isFar(nearestBikes)
+  const selectBike = useCallback((s: BikeStation | null) => {
+    if (s) buzz()
+    setBikeId(s?.id ?? null)
+  }, [])
 
   // se pide al entrar en la pestaña y se refresca al volver del segundo plano
   useEffect(() => {
@@ -60,6 +82,20 @@ export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, on
     const fresh = await request()
     if (fresh) setCenterOn(fresh)
   }
+  const switchLayer = (l: NearbyLayer) => {
+    if (l === layer) return
+    buzz()
+    if (peek) onSelect(null)
+    setBikeId(null)
+    setLayer(l)
+  }
+  const showBikeOnMap = (s: BikeStation) => {
+    setBikeId(s.id)
+    setCenterOn({ lat: s.lat, lon: s.lon })
+    setMode('map')
+  }
+  const bikesPending = !bikes.stations && !bikes.error
+  const bikesError = bikes.error ? <BikesError stale={Boolean(bikes.stations)} onRetry={bikes.retry} /> : null
   const problem = status === 'denied' || status === 'unsupported' || status === 'error'
   const locating = !pos && (status === 'idle' || status === 'loading')
 
@@ -79,37 +115,58 @@ export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, on
             </button>
           ))}
         </div>
+        <div className="segmented layer-switch" role="group" aria-label="Qué mostrar">
+          {LAYERS.map(([id, label, icon]) => (
+            <button key={id} type="button" className={layer === id ? 'on' : ''} aria-pressed={layer === id} onClick={() => switchLayer(id)}>
+              <Icon d={icon} size={18} /> {label}
+            </button>
+          ))}
+        </div>
       </header>
 
       {mode === 'map' ? (
         <main className="map-main">
-          <div className={`map-wrap ${peek ? 'has-peek' : ''}`}>
+          <div className={`map-wrap ${(bikeLayer ? selBike : peek) ? 'has-peek' : ''}`}>
             <MapBoundary>
               <Suspense fallback={<div className="skeleton tall map-loading" />}>
                 <StopMap
                   stops={stops}
                   userPos={pos}
-                  autoCenter={stops && !far ? pos : null}
+                  autoCenter={bikeLayer ? (bikes.stations && !bikesFar ? pos : null) : stops && !far ? pos : null}
                   centerOn={centerOn}
                   onCentered={clearCenter}
                   selected={peek}
                   isFav={isFav}
                   onSelect={onSelect}
                   memory={mapMemory}
+                  layer={layer}
+                  bikes={bikeLayer ? bikes.stations : null}
+                  selectedBike={selBike}
+                  onSelectBike={selectBike}
                 />
               </Suspense>
             </MapBoundary>
             <div className="map-notices">
-              {!stops && !err && <p className="map-note" role="status">Cargando paradas…</p>}
-              {err && <StopsError message={err} onRetry={retry} />}
+              {bikeLayer ? (
+                <>
+                  {bikesPending && <p className="map-note" role="status">Cargando estaciones de BiciMAD…</p>}
+                  {bikesError}
+                </>
+              ) : (
+                <>
+                  {!stops && !err && <p className="map-note" role="status">Cargando paradas…</p>}
+                  {err && <StopsError message={err} onRetry={retry} />}
+                </>
+              )}
               {locating && <p className="map-note" role="status">Buscando tu ubicación…</p>}
               {problem && <GeoProblem status={status} onRetry={request} compact />}
-              {far && <p className="map-note" role="status">Estás lejos de Madrid: la parada más cercana está a {fmtDist(nearest[0].dist)}.</p>}
+              {!bikeLayer && far && <p className="map-note" role="status">Estás lejos de Madrid: la parada más cercana está a {fmtDist(nearest[0].dist)}.</p>}
+              {bikeLayer && bikesFar && <p className="map-note" role="status">Estás lejos de Madrid: la estación de BiciMAD más cercana está a {fmtDist(nearestBikes[0].dist)}.</p>}
             </div>
             <button type="button" className={`map-locate ${status === 'loading' ? 'busy' : ''}`} aria-label="Centrar en mi posición" onClick={recenter}>
               <Icon d={I.locate} size={24} />
             </button>
-            {peek && (
+            {!bikeLayer && peek && (
               <StopPeek
                 stop={peek}
                 distance={pos ? haversine(pos, peek) : null}
@@ -119,7 +176,54 @@ export function Nearby({ geo, mode, setMode, mapMemory, open, peek, onSelect, on
                 onClose={() => onSelect(null)}
               />
             )}
+            {selBike && (
+              <BikePeek
+                station={selBike}
+                distance={pos ? haversine(pos, selBike) : null}
+                updated={ago(bikes.t, bikes.now)}
+                onClose={() => setBikeId(null)}
+              />
+            )}
           </div>
+        </main>
+      ) : bikeLayer ? (
+        <main>
+          {problem && <GeoProblem status={status} onRetry={request} />}
+          {locating && (
+            <>
+              <p className="hint-c" role="status">Buscando tu ubicación…</p>
+              <div className="skeleton tall" />
+            </>
+          )}
+          {pos && bikesPending && (
+            <>
+              <p className="hint-c" role="status">Cargando estaciones de BiciMAD…</p>
+              <div className="skeleton tall" />
+            </>
+          )}
+          {bikesError}
+          {bikesFar && (
+            <div className="empty small">
+              <h2>Estás lejos de Madrid</h2>
+              <p>La estación de BiciMAD más cercana está a {fmtDist(nearestBikes[0].dist)}.</p>
+              <button type="button" className="primary" onClick={() => { mapMemory.view = null; setMode('map') }}>
+                <Icon d={I.map} size={20} /> Ver el mapa de Madrid
+              </button>
+            </div>
+          )}
+          {!bikesFar && nearestBikes.length > 0 && (
+            <>
+              <div className="near-bar">
+                <span>Las {nearestBikes.length} estaciones más cercanas · actualizado {ago(bikes.t, bikes.now)}</span>
+                <button type="button" disabled={status === 'loading'} onClick={() => { buzz(); request() }}>
+                  <Icon d={I.locate} size={18} /> {status === 'loading' ? 'Ubicando…' : 'Actualizar ubicación'}
+                </button>
+              </div>
+              {nearestBikes.map((s) => (
+                <BikeRow key={s.id} station={s} distance={s.dist} onOpen={() => showBikeOnMap(s)} />
+              ))}
+            </>
+          )}
         </main>
       ) : (
         <main>
@@ -216,6 +320,67 @@ function StopPeek({ stop, distance, fav, onToggleFav, onOpen, onClose }: StopPee
       <button type="button" className="primary peek-cta" onClick={onOpen}>
         <Icon d={I.bus} size={20} /> Ver tiempos
       </button>
+    </section>
+  )
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+// Bicis disponibles (coloreadas por disponibilidad) y anclajes libres; inactiva, un aviso en gris.
+function BikeCounts({ station }: { station: BikeStation }) {
+  if (!station.active) return <p className="bike-off-note">Estación fuera de servicio</p>
+  return (
+    <div className="bike-counts">
+      <span className={`bike-count bike-${bikeLevel(station)}`}>{plural(station.bikes, 'bici', 'bicis')}</span>
+      <span className="bike-count bike-docks">{plural(station.docks, 'anclaje libre', 'anclajes libres')}</span>
+    </div>
+  )
+}
+
+function BikesError({ stale, onRetry }: { stale: boolean; onRetry: () => void }) {
+  return (
+    <div className="err" role="alert">
+      {stale ? 'No se pudo actualizar BiciMAD: se ven los últimos datos.' : 'BiciMAD no disponible ahora.'}
+      <button type="button" className="retry" onClick={() => { buzz(); onRetry() }}>Reintentar</button>
+    </div>
+  )
+}
+
+function BikeRow({ station, distance, onOpen }: { station: BikeStation; distance: number; onOpen: () => void }) {
+  return (
+    <button type="button" className={`bike-row ${station.active ? '' : 'off'}`} onClick={onOpen}>
+      <span className="bike-row-info">
+        <strong>{station.name}</strong>
+        <span className="distance">{fmtDist(distance)}</span>
+      </span>
+      <BikeCounts station={station} />
+    </button>
+  )
+}
+
+interface BikePeekProps {
+  station: BikeStation
+  distance: number | null
+  updated: string
+  onClose: () => void
+}
+
+function BikePeek({ station, distance, updated, onClose }: BikePeekProps) {
+  return (
+    <section className={`peek bike-peek ${station.active ? '' : 'off'}`} aria-label={`Estación de BiciMAD ${station.name}`}>
+      <div className="peek-head">
+        <div className="peek-info">
+          <span className="result-meta">
+            <span className="bike-tag">BiciMAD</span>
+            {distance != null && <span className="distance">{fmtDist(distance)}</span>}
+          </span>
+          <strong>{station.name}</strong>
+          {station.address && <span className="bike-address">{station.address}</span>}
+        </div>
+        <button type="button" className="icon-btn light" aria-label="Cerrar" onClick={onClose}><Icon d={I.close} size={20} /></button>
+      </div>
+      <BikeCounts station={station} />
+      <p className="bike-updated">Actualizado {updated}</p>
     </section>
   )
 }

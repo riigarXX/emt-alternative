@@ -1,11 +1,14 @@
 ﻿// Cliente de la API de la EMT de Madrid a través de nuestro proxy (/api/emt/*).
 // Las credenciales viven solo en el servidor (variables de entorno).
+import { parseBikeStations } from './bicimad'
 import { fitGps, locateBus, type BusHint, type GpsFit } from './busPosition'
 import { validPoint } from './geo'
 import { parseIncidents } from './incidents'
 import type {
   Arrival,
+  BikeStation,
   EmtArrivesData,
+  EmtBikeStation,
   EmtEnvelope,
   EmtGeometry,
   EmtLineStopsData,
@@ -22,6 +25,7 @@ const TIMEOUT_MS = 12000
 const STOPS_TIMEOUT_MS = 45000 // el listado completo pesa bastante más
 // El proxy cachea listado y recorridos en la CDN: se sube al cambiar lo que devuelve para una misma ruta.
 const API_VERSION = 2
+const BIKES_API_VERSION = 1
 
 class EmtTimeout extends Error {}
 
@@ -175,6 +179,15 @@ function toLineArrivals(json: EmtEnvelope<EmtArrivesData>): LineArrivals {
     byLine[k] = byLine[k].sort((x, y) => x.eta - y.eta).slice(0, 2)
   }
   return byLine
+}
+
+/* ---------- estaciones de BiciMAD ---------- */
+// Sin caché local: la disponibilidad caduca en un minuto (la CDN ya la guarda ese tiempo).
+export async function getBikeStations(): Promise<BikeStation[]> {
+  const json = await emt<EmtBikeStation[]>(`/v1/transport/bicimad/stations/?v=${BIKES_API_VERSION}`)
+  const list = parseBikeStations(json.data)
+  if (!list.length) throw new Error('BiciMAD no devolvió estaciones')
+  return list
 }
 
 /* ---------- recorrido de la línea ---------- */
