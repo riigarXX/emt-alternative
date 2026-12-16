@@ -1,5 +1,7 @@
+import { askNotificationPermission } from './alerts'
+import { parseScheduleRow } from './schedules'
 import { supabase } from './supabase'
-import type { ArrivalAlert } from './types'
+import type { ArrivalAlert, Schedule } from './types'
 
 // Clave pública VAPID del servidor de avisos (pública por diseño: el navegador la necesita para
 // suscribirse). VITE_VAPID_PUBLIC_KEY permite cambiarla; vacía desactiva los avisos en segundo plano.
@@ -12,9 +14,12 @@ const TIMEOUT_MS = 10000
 const STATE_CACHE = 'bus-alert-state'
 const FIRED_URL = '/__alert-fired'
 
+// Hay servidor de avisos (Supabase y clave VAPID), lo soporte o no este navegador.
+export const pushConfigured = (): boolean => Boolean(supabase && VAPID_KEY)
+
 // En iPhone, PushManager solo existe con la app instalada en la pantalla de inicio (iOS 16.4+).
 export const pushAvailable = (): boolean =>
-  Boolean(supabase && VAPID_KEY) &&
+  pushConfigured() &&
   typeof window !== 'undefined' &&
   'serviceWorker' in navigator &&
   'PushManager' in window &&
@@ -94,6 +99,68 @@ export function cancelPushAlert(): void {
     const sb = await supabase
     await sb.rpc('push_alert_cancel', { p_endpoint: sub.endpoint })
   }).catch(() => undefined)
+}
+
+/* ---------- Avisos programados (recurrentes, ver supabase/migrations/0005_push_schedules.sql) ---------- */
+// Van ligados a la suscripción push de este dispositivo (su endpoint es la clave), no a la cuenta.
+
+export type ScheduleInput = Pick<Schedule, 'stopId' | 'stopName' | 'line' | 'minutes' | 'days' | 'start' | 'end'>
+
+// Error con un mensaje apto para mostrarlo tal cual.
+export class ScheduleError extends Error {}
+
+const SAVE_FAILED = 'No se pudo guardar el aviso programado. Inténtalo de nuevo.'
+
+// Los de este dispositivo; vacío si aún no hay suscripción (nunca se ha guardado ninguno).
+export function listSchedules(): Promise<Schedule[]> {
+  if (!pushAvailable() || Notification.permission !== 'granted') return Promise.resolve([])
+  return enqueue(async () => {
+    const sub = await subscription(false)
+    if (!sub || !supabase) return []
+    const sb = await supabase
+    const { data, error } = await sb.rpc('push_schedule_list', { p_endpoint: sub.endpoint })
+    if (error) throw new Error('push_schedule_list')
+    return (Array.isArray(data) ? data : []).map(parseScheduleRow).filter((s): s is Schedule => s !== null)
+  })
+}
+
+// Debe llamarse dentro del toque del usuario: si aún no hay permiso de notificaciones, se pide aquí.
+export function saveSchedule(input: ScheduleInput): Promise<void> {
+  if (!pushAvailable()) return Promise.reject(new ScheduleError('Este dispositivo no admite avisos programados.'))
+  const permission = askNotificationPermission()
+  return enqueue(async () => {
+    if ((await permission) !== 'granted') {
+      throw new ScheduleError('Sin permiso para las notificaciones no se pueden programar avisos.')
+    }
+    const sub = await subscription(true)
+    if (!sub || !supabase) throw new ScheduleError(SAVE_FAILED)
+    const sb = await supabase
+    const { error } = await sb.rpc('push_schedule_set', {
+      p_subscription: sub.toJSON(),
+      p_id: null,
+      p_stop: input.stopId,
+      p_stop_name: input.stopName.slice(0, 200),
+      p_line: input.line,
+      p_minutes: input.minutes,
+      p_days: input.days,
+      p_start: input.start,
+      p_end: input.end,
+    })
+    if (error) throw new ScheduleError(SAVE_FAILED)
+  }).catch((e: unknown) => {
+    throw e instanceof ScheduleError ? e : new ScheduleError(SAVE_FAILED)
+  })
+}
+
+export function deleteSchedule(id: string): Promise<void> {
+  if (!pushAvailable()) return Promise.reject(new Error('push'))
+  return enqueue(async () => {
+    const sub = await subscription(false)
+    if (!sub || !supabase) throw new Error('push')
+    const sb = await supabase
+    const { error } = await sb.rpc('push_schedule_delete', { p_endpoint: sub.endpoint, p_id: id })
+    if (error) throw new Error('push_schedule_delete')
+  })
 }
 
 export interface FiredMark {

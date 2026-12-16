@@ -47,6 +47,22 @@ export interface ArrivalAlert {
   push?: boolean // registrado en el servidor de avisos: llega también con la app cerrada
 }
 
+// Aviso programado (recurrente) guardado en el servidor de avisos: parada + línea + minutos, los
+// días de la semana (bit 0 = lunes … bit 6 = domingo) y una ventana [start, end) en minutos del día
+// en la hora de `tz`. `lastFiredOn` (AAAA-MM-DD local) es el último día en que avisó.
+export interface Schedule {
+  id: string
+  stopId: string
+  stopName: string
+  line: string
+  minutes: number
+  days: number
+  start: number
+  end: number
+  tz: string
+  lastFiredOn: string | null
+}
+
 export type LocatedStop = Stop & LatLon
 export type StopWithDist = LocatedStop & { dist: number }
 

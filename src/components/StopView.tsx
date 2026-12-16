@@ -1,17 +1,27 @@
 import { useState } from 'react'
 import { useArrivals } from '../hooks/useArrivals'
 import { buzz } from '../lib/format'
-import type { ArrivalAlert, RouteParams, Stop } from '../lib/types'
+import type { ScheduleInput } from '../lib/push'
+import type { ArrivalAlert, RouteParams, Schedule, Stop } from '../lib/types'
 import { AlertPicker } from './AlertPicker'
 import { Icon, I } from './Icon'
 import { LiveStatus } from './LiveStatus'
 import { StopCard } from './StopCard'
 
-// Acciones de la parada que viven en App (aviso de llegada y compartir, que usan el toast).
+// Avisos programados de este dispositivo (ver hooks/useSchedules.ts).
+export interface ScheduleTools {
+  items: Schedule[]
+  // rechaza con un mensaje para el usuario; llamar dentro del toque (puede pedir permiso)
+  save: (input: ScheduleInput) => Promise<void>
+  remove: (s: Schedule) => void
+}
+
+// Acciones de la parada que viven en App (avisos de llegada y compartir, que usan el toast).
 export interface StopTools {
   alert: ArrivalAlert | null
   setAlert: (stop: Stop, line: string, minutes: number) => void
   cancelAlert: () => void
+  schedules: ScheduleTools
   share: (stop: Stop) => void
 }
 
@@ -29,6 +39,7 @@ export function StopView({ stop, fav, onToggleFav, onBack, onOpenRoute, tools }:
   const { data, busy, now, refresh } = useArrivals([stop])
   const alert = tools.alert?.stopId === stop.id ? tools.alert : null
   const [picking, setPicking] = useState(false)
+  const scheduled = tools.schedules.items.some((s) => s.stopId === stop.id)
 
   return (
     <>
@@ -48,12 +59,13 @@ export function StopView({ stop, fav, onToggleFav, onBack, onOpenRoute, tools }:
               <Icon d={I.share} size={20} />
             </button>
             <button
-              className={`icon-btn act-bell ${alert || picking ? 'on' : ''}`}
-              aria-label="Avísame cuando llegue"
+              className={`icon-btn act-bell ${alert || picking ? 'on' : ''} ${scheduled ? 'has-schedule' : ''}`}
+              aria-label={scheduled ? 'Avísame cuando llegue (tiene avisos programados)' : 'Avísame cuando llegue'}
               aria-expanded={picking}
               onClick={() => { buzz(); setPicking(!picking) }}
             >
               <Icon d={I.bell} size={20} fill={Boolean(alert)} />
+              {scheduled && <span className="bell-badge" aria-hidden="true" />}
             </button>
             <button className={`icon-btn act-star ${fav ? 'on' : ''}`} aria-label={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={onToggleFav}>
               <Icon d={I.star} size={22} fill={fav} />

@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **6 tareas finalizadas** repartidas en **2 categorías**: ✅ 6 finalizadas.
+Hay **7 tareas finalizadas** repartidas en **2 categorías**: ✅ 7 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -21,7 +21,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 5 | Funcionalidad nueva que el producto todavía no tiene. |
+| ✨ **Features** <br>`feature` | 6 | Funcionalidad nueva que el producto todavía no tiene. |
 | 🚀 **Mejoras** <br>`mejora` | 1 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
@@ -59,7 +59,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **5** tareas · ✅ 5 finalizadas
+> **6** tareas · ✅ 6 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -68,6 +68,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | 624e570d-7aca-4dab-9d0e-0c3c3873b26c | Buscar por línea | El buscador reconoce números/códigos de línea (27, N2, C1) y abre su recorrido completo con los buses en directo; reutiliza el endpoint de paradas de línea. Agentes implicados: implementador, estilista. Nota: Sin endpoint de buses por línea: se muestran los próximos buses de la línea en la parada más cercana (≤1,5 km) o favorita. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | c55ce2bb-dfba-4d08-b101-212645ea0781 | Incidencias de la EMT | Mostrar desvíos, cortes y avisos en la parada y la línea; requiere permitir el endpoint de incidencias de MobilityLabs en el proxy (api/_emt.ts). Agentes implicados: implementador, estilista. Implementado vía Text_IncidencesRequired_YN en arrives (sin cambiar el proxy). Pendiente verificar en producción el formato real de la respuesta. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 45c263b7-360c-4835-81aa-2f82ab30c35b | Favoritos contextuales | Ordenar/destacar favoritos por cercanía y franja horaria. Agentes implicados: implementador, estilista. Cercanía ≤400 m (sin pedir permiso) y franjas mañana/tarde/noche por favorito; sin distinción laborables/fin de semana. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| 22c6923b-9c6d-445b-9fc5-5b55d2e72996 | Avisos recurrentes | Avisos de llegada programados (p. ej. laborables a las 8:10) además del aviso único actual (que caduca a 60 min); afecta a Supabase (push_alerts, cron, Edge Function push-alerts). Agentes implicados: implementador, estilista. Requiere ejecutar supabase/migrations/0005_push_schedules.sql y redesplegar la Edge Function push-alerts (ver README). | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras

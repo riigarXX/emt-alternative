@@ -693,6 +693,83 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 }
 .icon-btn.card-bell.on { background-color: var(--tint-bell-fill); color: var(--on-tint-bell); }
 
+/* campana con avisos programados: punto en la esquina, recortado contra el fondo */
+.icon-btn.has-schedule { position: relative; }
+.bell-badge {
+  position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--tint-bell-fill); box-shadow: 0 0 0 2px var(--bg); pointer-events: none;
+}
+.icon-btn.card-bell .bell-badge { top: 4px; right: 4px; box-shadow: 0 0 0 2px var(--surface); }
+.icon-btn.has-schedule.on .bell-badge { background: var(--tint-bell); }
+
+/* ---------- avisos programados ---------- */
+.alert-repeat {
+  width: 100%; min-height: 44px; padding: 0 var(--s4); border-radius: var(--r-md);
+  background: var(--fill); color: var(--label-2); font-size: var(--fs-md); font-weight: 600;
+  transition: transform var(--t-press) var(--spring), background-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+}
+.alert-repeat:active { transform: scale(.98); }
+.alert-repeat.on {
+  background: color-mix(in srgb, var(--tint-bell) 12%, transparent); color: var(--tint-bell);
+  box-shadow: inset 0 0 0 1.5px var(--tint-bell);
+}
+.alert-schedule { display: flex; flex-direction: column; gap: var(--s3); }
+.alert-schedule > :is(h2, h4) { margin-top: var(--s3); }
+.alert-picker.in-card .alert-schedule > h4 { margin-top: var(--s2); }
+
+.schedule-days { display: flex; gap: var(--s1); }
+.schedule-days button {
+  flex: 1 1 0; min-width: 0; max-width: 44px; height: 40px; border-radius: var(--r-pill);
+  background: var(--fill); color: var(--label); font-size: 14px; font-weight: 600;
+  transition: transform var(--t-press) var(--spring), background-color var(--t-fast), color var(--t-fast);
+}
+.schedule-days button.on, .schedule-days button[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
+.schedule-days button:active { transform: scale(.92); }
+
+.schedule-shortcuts { display: flex; flex-wrap: wrap; gap: 0 2px; margin: -6px -4px; }
+
+.schedule-times {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s2);
+}
+.schedule-times label { color: var(--label-2); font-size: var(--fs-md); font-weight: 500; }
+.schedule-times input[type="time"] {
+  -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 44px; padding: 0 10px;
+  border: 0; border-radius: 12px; outline: 0; background: var(--fill); color: var(--label); color-scheme: inherit;
+  font-size: var(--fs-body); font-variant-numeric: tabular-nums; transition: box-shadow var(--t-fast);
+}
+.schedule-times input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+.schedule-times input[type="time"]:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+@media (max-width: 359px) {
+  .schedule-times { grid-template-columns: auto minmax(0, 1fr); }
+}
+.schedule-help.muted { font-size: var(--fs-sm); line-height: 1.35; }
+
+.schedule-list { margin: 0; padding: 0; list-style: none; }
+.schedule-item { display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: 6px 0; }
+.schedule-item + .schedule-item { border-top: .5px solid var(--separator); }
+.schedule-item > .chip { flex: none; }
+.schedule-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.schedule-text :is(strong, span) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schedule-text strong { font-size: var(--fs-md); font-weight: 600; letter-spacing: -.01em; }
+.schedule-text span { color: var(--label-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.schedule-text strong + span { color: var(--muted); }
+.schedule-state {
+  margin-top: 2px; padding: 2px 8px; border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-text);
+  font-size: var(--fs-xs); font-weight: 600; line-height: 16px;
+}
+.icon-btn.schedule-remove {
+  margin-right: -10px; background: none; color: var(--muted);
+  box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.icon-btn.schedule-remove:active { background: var(--row-press); color: var(--danger); }
+
+.schedules-section { margin-bottom: var(--s5); }
+.schedules-section h2 { margin: var(--s2) var(--s4); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.schedules-section .schedule-list { padding: 0 var(--s4); border-radius: var(--r-card); background: var(--surface); animation: rise var(--t-med) var(--ease) backwards; }
+.schedules-section .schedule-item { min-height: 60px; padding: var(--s2) 0; }
+.schedules-hint.muted { margin: var(--s2) var(--s4) 0; font-size: var(--fs-sm); line-height: 1.35; }
+
 /* ---------- edición de favorito (dentro de la tarjeta) ---------- */
 .fav-edit { display: flex; flex-direction: column; gap: var(--s3); padding: 0 var(--s4) 14px; }
 .fav-alias {
@@ -716,20 +793,20 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 /* franjas en que destacar el favorito: área táctil de 44px y cápsula visual dibujada en ::before */
 .fav-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: 0 -4px; }
 .fav-slots > span { flex-basis: 100%; padding: 0 4px 2px; color: var(--muted); font-size: var(--fs-sm); }
-.slot-toggle {
+.slot-toggle, .schedule-shortcuts button {
   position: relative; isolation: isolate; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 16px;
   color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: -.01em;
   transition: transform var(--t-press) var(--spring), color var(--t-fast);
 }
-.slot-toggle::before {
+.slot-toggle::before, .schedule-shortcuts button::before {
   content: ''; position: absolute; inset: 6px 4px; z-index: -1; border-radius: var(--r-pill);
   box-shadow: inset 0 0 0 1.5px var(--fill-2); transition: background-color var(--t-fast), box-shadow var(--t-fast);
 }
-.slot-toggle:active { transform: scale(.94); }
-.slot-toggle:focus-visible { outline: none; }
-.slot-toggle:focus-visible::before { outline: 3px solid var(--focus); outline-offset: 2px; }
-.slot-toggle.on, .slot-toggle[aria-pressed="true"] { color: var(--on-accent); }
-.slot-toggle.on::before, .slot-toggle[aria-pressed="true"]::before { background: var(--accent-fill); box-shadow: none; }
+.slot-toggle:active, .schedule-shortcuts button:active { transform: scale(.94); }
+.slot-toggle:focus-visible, .schedule-shortcuts button:focus-visible { outline: none; }
+.slot-toggle:focus-visible::before, .schedule-shortcuts button:focus-visible::before { outline: 3px solid var(--focus); outline-offset: 2px; }
+.slot-toggle.on, .slot-toggle[aria-pressed="true"], .schedule-shortcuts button.on { color: var(--on-accent); }
+.slot-toggle.on::before, .slot-toggle[aria-pressed="true"]::before, .schedule-shortcuts button.on::before { background: var(--accent-fill); box-shadow: none; }
 
 /* ---------- hojas ---------- */
 .sheet-bg { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); animation: fade var(--t-med); }

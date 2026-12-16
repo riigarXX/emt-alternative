@@ -5,19 +5,21 @@ import { Icon, I } from './components/Icon'
 import { Nearby, type NearbyMode } from './components/Nearby'
 import { RouteSheet } from './components/RouteSheet'
 import { Search } from './components/Search'
-import type { StopTools } from './components/StopView'
+import type { ScheduleTools, StopTools } from './components/StopView'
 import { useArrivalAlert, type AlertOutcome } from './hooks/useArrivalAlert'
 import { useAuth } from './hooks/useAuth'
 import { readStack, useBackStack } from './hooks/useBackStack'
 import { useFavoritesSync } from './hooks/useFavoritesSync'
 import { useGeolocation } from './hooks/useGeolocation'
 import { useLocalStorage } from './hooks/useLocalStorage'
+import { useSchedules } from './hooks/useSchedules'
 import { askNotificationPermission, isStopId, parseAlert } from './lib/alerts'
 import { getStops } from './lib/api'
 import { buzz } from './lib/format'
 import { cleanLaunchParams, readLaunch, shareStop } from './lib/launch'
 import { cancelPushAlert, registerPushAlert, takeFiredMark } from './lib/push'
 import { addRecent, parseRecents } from './lib/recents'
+import { formatSchedule } from './lib/schedules'
 import type { ArrivalAlert, Fav, Layer, LineParams, MapMemory, RouteParams, Stop, Tab } from './lib/types'
 
 type RouteLayer = Extract<Layer, { type: 'route' }>
@@ -232,13 +234,27 @@ export default function App() {
     showToast({ msg: 'Aviso cancelado' })
   }
 
+  /* ---------- avisos programados (solo por push, ver hooks/useSchedules.ts) ---------- */
+  const scheduleState = useSchedules()
+  const schedules: ScheduleTools = {
+    items: scheduleState.items,
+    save: (input) =>
+      scheduleState.save(input).then(() => showToast({ msg: `Aviso programado: ${input.line} · ${formatSchedule(input)}` })),
+    remove: (s) => {
+      scheduleState.remove(s.id).then(
+        () => showToast({ msg: `Aviso programado de la línea ${s.line} borrado` }),
+        () => showToast({ msg: 'No se pudo borrar el aviso programado' }),
+      )
+    },
+  }
+
   const share = async (stop: Stop) => {
     const res = await shareStop(stop)
     if (res === 'copied') showToast({ msg: 'Enlace copiado' })
     else if (res === 'failed') showToast({ msg: 'No se pudo compartir el enlace' })
   }
 
-  const tools: StopTools = { alert, setAlert: setAlertFor, cancelAlert, share }
+  const tools: StopTools = { alert, setAlert: setAlertFor, cancelAlert, schedules, share }
 
   return (
     <div className="app">

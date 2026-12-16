@@ -85,7 +85,16 @@ llega como notificación push aunque la app esté en segundo plano o cerrada:
   Edge Function `push-alerts`, que pide los tiempos al proxy público (`/api/emt/...`) una vez por
   parada y envía el push cuando el bus está a los minutos pedidos. El service worker
   (`public/sw.js`) muestra la notificación.
-- Si algo falla (navegador sin push, permiso denegado, Supabase caído…), queda el aviso dentro
+- **Avisos programados** (*Repetir cada semana* en el selector de la campana): parada + línea +
+  minutos + días de la semana + franja horaria (hasta 3 h, sin pasar de medianoche) en hora de
+  Madrid. Dentro de la franja, la misma Edge Function envía **un** push la primera vez que el bus
+  está a los minutos pedidos o menos, como mucho uno por aviso y día. Se guardan en
+  `public.push_schedules` (máximo 10 por dispositivo) con las funciones `push_schedule_set`,
+  `push_schedule_list` y `push_schedule_delete`; se listan y borran en *Favoritos → Avisos
+  programados* y en la propia campana de la parada. Van ligados a la suscripción push del
+  dispositivo, no a la cuenta, y **solo existen como push**: sin push disponible la app lo indica y
+  no deja guardarlos.
+- Si algo falla (navegador sin push, permiso denegado, Supabase caído…), queda el aviso único dentro
   de la app como hasta ahora. En iPhone el push solo existe con la app instalada en la pantalla
   de inicio (iOS 16.4 o posterior).
 
@@ -114,7 +123,34 @@ Puesta en marcha (una vez, desde el Dashboard de Supabase; no hace falta la CLI)
    `supabase/migrations/0003_push_alerts.sql` (tabla, funciones y el cron `push-alerts`; se puede
    volver a ejecutar sin duplicar el cron).
 
+7. **Avisos programados**: en SQL Editor, pega y ejecuta
+   `supabase/migrations/0005_push_schedules.sql` (tabla `push_schedules`, sus funciones y el cron
+   `push-alerts` reprogramado para que también se ejecute cuando haya una franja activa; se puede
+   volver a ejecutar). Después vuelve a desplegar la Edge Function `push-alerts` pegando el nuevo
+   `supabase/functions/push-alerts/index.ts` (**Verify JWT** sigue desactivado; los secretos no
+   cambian). Si más adelante vuelves a ejecutar 0003, ejecuta 0005 otra vez después: 0003
+   reprograma el cron sin la condición de los horarios.
+
 Para comprobarlo: `select * from cron.job_run_details order by start_time desc limit 10;` muestra
 las ejecuciones del cron y `select * from net._http_response order by created desc limit 10;` las
-respuestas de la función (un JSON con avisos, paradas, enviados y fallidos). Para pararlo:
-`select cron.unschedule('push-alerts');`.
+respuestas de la función (un JSON con avisos, paradas, enviados y fallidos, y `schedules`,
+`schedulesSent`, `schedulesPending`, `schedulesFailed` y `schedulesGone` para los programados).
+Para pararlo: `select cron.unschedule('push-alerts');`.
+
+Comprobar los avisos programados:
+
+```sql
+-- todos, con su estado ahora (true = el servidor lo está vigilando en este momento)
+select id, stop_id, line, minutes, days, start_min, end_min, last_fired_on,
+       public.push_schedule_active(days, start_min, end_min, tz, last_fired_on, now()) as activo
+from public.push_schedules order by created_at desc;
+
+-- los que la Edge Function procesará en la próxima ejecución
+select * from public.push_schedules_due();
+
+-- el cron debe incluir la condición de push_schedules
+select jobname, schedule, command from cron.job where jobname = 'push-alerts';
+
+-- volver a permitir hoy el envío de uno (para probar)
+update public.push_schedules set last_fired_on = null where id = '<id>';
+```

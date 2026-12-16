@@ -7,12 +7,13 @@ import { useNearFavs } from '../hooks/useNearFavs'
 import { contextualOrder, keepOrder, slotAt, SLOT_LABEL, type Highlight, type Ranked } from '../lib/contextual'
 import { cleanAlias, MAX_ALIAS, SLOTS } from '../lib/favorites'
 import { buzz, fmtDist } from '../lib/format'
-import type { Fav, RouteParams, Slot } from '../lib/types'
+import type { Fav, RouteParams, Schedule, Slot } from '../lib/types'
 import { Avatar } from './AccountSheet'
 import { AlertPicker } from './AlertPicker'
 import { Icon, I } from './Icon'
 import { LineChip } from './LineChip'
 import { LiveStatus } from './LiveStatus'
+import { ScheduleList } from './ScheduleList'
 import { StopCard } from './StopCard'
 import type { StopTools } from './StopView'
 
@@ -43,6 +44,11 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
   const [nudgeDismissed, setNudgeDismissed] = useLocalStorage('bus.cloudNudge.dismissed', false)
   // un solo selector de aviso abierto a la vez; en modo edición no se muestra
   const [picking, setPicking] = useState<string | null>(null)
+  // los avisos programados muestran el nombre que el usuario dio a la parada, si es favorita
+  const stopLabel = (sc: Schedule) => {
+    const fav = favs.find((f) => f.id === sc.stopId)
+    return fav?.alias || fav?.name || sc.stopName || `Parada ${sc.stopId}`
+  }
   const showNudge = Boolean(account && !account.loading && !account.user && favs.length > 0 && !nudgeDismissed)
 
   // Orden de presentación: destaca arriba lo cercano y lo de la franja actual sin tocar el orden
@@ -110,6 +116,8 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
           shown.map(({ fav: f, reason }) => {
             const open = !editing && picking === f.id
             const active = tools.alert?.stopId === f.id
+            const scheduled = tools.schedules.items.some((s) => s.stopId === f.id)
+            const label = f.alias || f.name || `la parada ${f.id}`
             return (
               <StopCard
                 key={f.id}
@@ -126,12 +134,13 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
                 editor={<FavEditor fav={f} onUpdate={(patch) => onUpdate(f.id, patch)} />}
                 actions={
                   <button
-                    className={`icon-btn card-bell ${active || open ? 'on' : ''}`}
-                    aria-label={`Avísame cuando llegue a ${f.alias || f.name || `la parada ${f.id}`}`}
+                    className={`icon-btn card-bell ${active || open ? 'on' : ''} ${scheduled ? 'has-schedule' : ''}`}
+                    aria-label={`Avísame cuando llegue a ${label}${scheduled ? ' (tiene avisos programados)' : ''}`}
                     aria-expanded={open}
                     onClick={() => { buzz(); setPicking(open ? null : f.id) }}
                   >
                     <Icon d={I.bell} size={20} fill={active} />
+                    {scheduled && <span className="bell-badge" aria-hidden="true" />}
                   </button>
                 }
                 panel={open && (
@@ -140,6 +149,13 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
               />
             )
           })
+        )}
+        {!editing && tools.schedules.items.length > 0 && (
+          <section className="schedules-section" aria-labelledby="schedules-title">
+            <h2 id="schedules-title">Avisos programados</h2>
+            <ScheduleList items={tools.schedules.items} onRemove={tools.schedules.remove} stopLabel={stopLabel} />
+            <p className="muted schedules-hint">Se configuran desde la campana de cada parada. Son de este dispositivo.</p>
+          </section>
         )}
       </main>
     </>

@@ -63,6 +63,7 @@ self.addEventListener('notificationclick', (e) => {
 // Aviso de llegada enviado por el servidor (Web Push, ver supabase/functions/push-alerts). Usa el
 // mismo tag que el aviso de la app: si saltan los dos, la notificación se sustituye sin repetirse.
 // La marca en ALERT_STATE permite a la app saber, aunque estuviera cerrada, que el aviso ya llegó.
+// Los avisos programados (kind: 'schedule') no tocan el aviso único de la app: otro tag y sin marca.
 self.addEventListener('push', (e) => {
   let d = {}
   try {
@@ -74,7 +75,8 @@ self.addEventListener('push', (e) => {
   const body = typeof d.body === 'string' ? d.body.slice(0, 200) : ''
   const stop = typeof d.stop === 'string' && /^\d{1,6}$/.test(d.stop) ? d.stop : null
   const line = typeof d.line === 'string' ? d.line.slice(0, 10) : ''
-  const mark = stop && line
+  const scheduled = d.kind === 'schedule'
+  const mark = stop && line && !scheduled
     ? caches.open(ALERT_STATE)
         .then((c) => c.put('/__alert-fired', new Response(JSON.stringify({ stop, line, title, t: Date.now() }), {
           headers: { 'Content-Type': 'application/json' },
@@ -85,12 +87,14 @@ self.addEventListener('push', (e) => {
     self.registration.showNotification(title, {
       body,
       icon: '/icon-192.png',
-      tag: 'bus-alert',
+      tag: scheduled ? 'bus-schedule' : 'bus-alert',
       renotify: false,
       data: { stop },
       vibrate: [200, 100, 200, 100, 300],
     }),
-    mark.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
-      .then((list) => list.forEach((c) => c.postMessage({ type: 'alert-fired', stop, line }))),
+    scheduled
+      ? Promise.resolve()
+      : mark.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+        .then((list) => list.forEach((c) => c.postMessage({ type: 'alert-fired', stop, line }))),
   ]))
 })
