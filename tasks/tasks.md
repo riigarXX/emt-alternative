@@ -13,7 +13,7 @@ Pensado para leerse igual de bien por una persona que por un agente.
 
 ## 📖 Cómo leer este archivo
 
-Hay **9 tareas activas** repartidas en **2 categorías**: 🟡 9 pendientes.
+Hay **7 tareas activas** repartidas en **2 categorías**: 🟡 7 pendientes.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -23,7 +23,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
 | ✨ **Features** <br>`feature` | 3 | Funcionalidad nueva que el producto todavía no tiene. |
-| 🚀 **Mejoras** <br>`mejora` | 6 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| 🚀 **Mejoras** <br>`mejora` | 4 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
 | 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
@@ -72,14 +72,12 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez.
 >
-> **6** tareas · 🟡 6 pendientes
+> **4** tareas · 🟡 4 pendientes
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2f14cf1b-8bdc-4af7-9c0a-62cf6481e80a | Badge en el icono con minutos del aviso activo | Mostrar en el icono de la app los minutos del aviso activo usando la Badging API. Agentes implicados: implementador. | implementador | 1 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 | b2c77c23-b8b7-4031-a448-76fd60b58258 | Animación suave del bus en el mapa y cuenta atrás a pantalla completa | Animar suavemente el movimiento del bus en el mapa y añadir una cuenta atrás a pantalla completa. Agentes implicados: estilista, implementador. | estilista | 2 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 | 83cc3bad-9876-4ca3-a782-b769dc3c8cd6 | Métricas y registro de errores respetuosos con la privacidad | Añadir métricas y registro de errores respetuosos con la privacidad y actualizar public/privacidad.html. Agentes implicados: implementador. | implementador | 1 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
-| 1991f694-cdd0-42f3-a120-5fb5f8fa0388 | Limpieza del repo | Eliminar sh.exe.stackdump de la raíz y comprobar que dist/ está en .gitignore. Agentes implicados: implementador. | implementador | 1 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 | 1a6e930b-438d-4c14-8a85-a28f6e55f133 | Icono maskable propio | Crear public/icon-maskable-512.png (y 192) con margen de zona segura del 80 % y usarlo como purpose maskable en el manifest; añadir apple-touch-icon de 180×180. | estilista | 1 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 | 51ce1215-0a51-4615-b3b6-d8d6605f0f25 | Mapa en vivo: bus 3D y estética de cómic (seguimiento) | Revisar en dispositivo real la orientación y legibilidad del bus 3D, la legibilidad de las teselas en Cercanas (claro/oscuro) y el rendimiento; ajustar el umbral GPS_AGREE_M si sale casi siempre 'Posición estimada'. | implementador | 1 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 

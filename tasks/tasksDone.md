@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **8 tareas finalizadas** repartidas en **2 categorías**: ✅ 8 finalizadas.
+Hay **10 tareas finalizadas** repartidas en **2 categorías**: ✅ 10 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -22,7 +22,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
 | ✨ **Features** <br>`feature` | 7 | Funcionalidad nueva que el producto todavía no tiene. |
-| 🚀 **Mejoras** <br>`mejora` | 1 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| 🚀 **Mejoras** <br>`mejora` | 3 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
 | 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
@@ -76,10 +76,12 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez.
 >
-> **1** tarea · ✅ 1 finalizada
+> **3** tareas · ✅ 3 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a98e9287-0162-49ac-8fcc-36e729c5b50e | Tests de la lógica pura | Añadir runner de tests (p. ej. Vitest) y cubrir src/lib/logic.ts, format.ts, locateBus/fitGps de api.ts y la fusión de favoritos de useFavoritesSync. Agentes implicados: implementador. Vitest 2, 9 ficheros en src/lib (~130 tests). Ejecutar con `node node_modules/vitest/vitest.mjs run` si npm run falla. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| 1991f694-cdd0-42f3-a120-5fb5f8fa0388 | Limpieza del repo | Eliminar sh.exe.stackdump de la raíz y comprobar que dist/ está en .gitignore. Agentes implicados: implementador. dist/ y *.stackdump ya estaban en .gitignore; se borró el stackdump local. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| 2f14cf1b-8bdc-4af7-9c0a-62cf6481e80a | Badge en el icono con minutos del aviso activo | Mostrar en el icono de la app los minutos del aviso activo usando la Badging API. Agentes implicados: implementador. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- task-manager:end -->

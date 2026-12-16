@@ -92,6 +92,9 @@ self.addEventListener('push', (e) => {
       data: { stop },
       vibrate: [200, 100, 200, 100, 300],
     }),
+    // el aviso ya llegó: fuera la insignia con los minutos (src/lib/badge.ts). Los programados no la
+    // tocan, porque podría estar mostrando un aviso único todavía en marcha.
+    scheduled ? Promise.resolve() : Promise.resolve(self.navigator.clearAppBadge?.()).catch(() => {}),
     scheduled
       ? Promise.resolve()
       : mark.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
