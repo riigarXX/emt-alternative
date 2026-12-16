@@ -9,17 +9,21 @@ export interface EtaText {
 export function fmtEta(sec: number): EtaText {
   if (!Number.isFinite(sec) || sec >= NO_ETA) return { num: '—', unit: '', cls: 'none' }
   if (sec <= 30) return { num: 'Ahora', unit: '', cls: 'now' }
+  if (sec < 60) return { num: '<1', unit: 'min', cls: 'soon' }
   const m = Math.round(sec / 60)
-  if (m < 1) return { num: '<1', unit: 'min', cls: 'soon' }
   if (m > 45) return { num: '+45', unit: 'min', cls: '' }
   return { num: String(m), unit: 'min', cls: m <= 3 ? 'soon' : '' }
 }
 
-export const fmtDist = (m: number) => (!Number.isFinite(m) ? '' : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`)
+export function fmtDist(m: number): string {
+  if (!Number.isFinite(m)) return ''
+  const r = Math.round(m)
+  return r >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${r} m`
+}
 
 export type LineKind = 'night' | 'special' | 'day'
 export const lineKind = (l: string): LineKind =>
-  /^N/i.test(l) ? 'night' : /^(SE|E|C|F|G|U)/i.test(l) && /[A-Za-z]/.test(l) ? 'special' : 'day'
+  /^N/i.test(l) ? 'night' : /^(SE|E|C|F|G|U)/i.test(l) ? 'special' : 'day'
 
 export const ago = (t: number, now: number) => {
   const s = Math.max(0, Math.round((now - t) / 1000))

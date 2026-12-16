@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **4 tareas finalizadas** repartidas en **1 categoría**: ✅ 4 finalizadas.
+Hay **5 tareas finalizadas** repartidas en **2 categorías**: ✅ 5 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -22,7 +22,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
 | ✨ **Features** <br>`feature` | 4 | Funcionalidad nueva que el producto todavía no tiene. |
-| 🚀 **Mejoras** <br>`mejora` | — | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| 🚀 **Mejoras** <br>`mejora` | 1 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
 | 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
@@ -67,5 +67,16 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | c05eed2d-13df-4399-8d7d-2ee83c8102ce | Últimos tiempos sin conexión | Persistir los últimos tiempos recibidos por parada y mostrarlos (marcados como antiguos, con "hace X min") al abrir sin red; no mostrar datos de más de 30 min. Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | 624e570d-7aca-4dab-9d0e-0c3c3873b26c | Buscar por línea | El buscador reconoce números/códigos de línea (27, N2, C1) y abre su recorrido completo con los buses en directo; reutiliza el endpoint de paradas de línea. Agentes implicados: implementador, estilista. Nota: Sin endpoint de buses por línea: se muestran los próximos buses de la línea en la parada más cercana (≤1,5 km) o favorita. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | c55ce2bb-dfba-4d08-b101-212645ea0781 | Incidencias de la EMT | Mostrar desvíos, cortes y avisos en la parada y la línea; requiere permitir el endpoint de incidencias de MobilityLabs en el proxy (api/_emt.ts). Agentes implicados: implementador, estilista. Implementado vía Text_IncidencesRequired_YN en arrives (sin cambiar el proxy). Pendiente verificar en producción el formato real de la respuesta. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+
+<!-- cat:mejora -->
+## 🚀 Mejoras
+
+> Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez.
+>
+> **1** tarea · ✅ 1 finalizada
+
+| ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a98e9287-0162-49ac-8fcc-36e729c5b50e | Tests de la lógica pura | Añadir runner de tests (p. ej. Vitest) y cubrir src/lib/logic.ts, format.ts, locateBus/fitGps de api.ts y la fusión de favoritos de useFavoritesSync. Agentes implicados: implementador. Vitest 2, 9 ficheros en src/lib (~130 tests). Ejecutar con `node node_modules/vitest/vitest.mjs run` si npm run falla. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 
 <!-- task-manager:end -->
