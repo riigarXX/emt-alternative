@@ -152,7 +152,7 @@
 
 /* ---------- contexto papel: tarjetas blancas con tinta negra ---------- */
 .paper, .card, .result, .bike-row, .alert-picker, .geo-note, .err, .cloud-nudge, .install-card, .schedule-list, .route,
-.sheet-eta, .account-user, .account-sync, .account-pending, .account-signout, .peek {
+.sheet-eta, .account-user, .account-sync, .account-pending, .account-signout, .peek, .countdown-clock {
   color-scheme: light;
   --surface: var(--paper);
   --elevated: var(--paper);
@@ -938,12 +938,86 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
   margin-bottom: var(--s4); padding: var(--s3) 18px;
   background: linear-gradient(225deg, transparent var(--cut), var(--paper) calc(var(--cut) + .5px)); box-shadow: var(--sh-md) var(--red);
 }
-.eta-info { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.eta-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
 .eta-info strong { font-size: var(--fs-body); font-weight: 800; font-variant-numeric: tabular-nums; }
 .eta-info small { color: var(--muted); font-size: var(--fs-sm); }
+/* la placa visible del botón ligero empieza 7px dentro de su caja: se alinea con el margen del papel */
+.sheet-eta-full { margin-right: -7px; }
 .sheet-eta.is-stale .eta { filter: grayscale(1); opacity: .6; }
 .sheet-eta.is-stale .eta.now b::before, .sheet-eta.is-stale .eta b { animation: none; }
 .sheet-body > .stale-note, .sheet-body > .err { margin: 0 0 var(--s3); }
+
+/* la hoja deja de pintarse mientras la cuenta atrás la tapa */
+.sheet-bg.is-covered { display: none; }
+
+/* texto solo para lectores de pantalla */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- cuenta atrás a pantalla completa: tinta con trama y el reloj sobre papel recortado ----------
+   «45:00» mide 2.22em en Anton: con 34vw y la placa cabe en 320px; en horizontal manda el alto (44dvh) */
+.countdown {
+  --clock-fs: clamp(min(calc(2 * var(--fs-eta-big)), 34vw, 38dvh), min(34vw, 44dvh), 300px);
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: var(--s3);
+  padding: calc(var(--safe-t) + var(--s3)) max(var(--s4), env(safe-area-inset-right, 0px)) calc(var(--safe-b) + var(--s4)) max(var(--s4), env(safe-area-inset-left, 0px));
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--halftone) 0 0 / var(--halftone-size), var(--ink); color: var(--label);
+  animation: screen-in 260ms var(--ease) backwards;
+}
+.countdown-head { flex: none; display: flex; align-items: center; gap: var(--s3); min-height: 44px; }
+.countdown .chip { min-width: 68px; height: 52px; padding: 0 12px; font-size: calc(var(--fs-chip) * 1.5); }
+.countdown-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.countdown-title :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.countdown-title strong { color: var(--label); font-size: clamp(22px, 6.5vw, var(--fs-xl)); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+.countdown-title small { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.countdown-body {
+  flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s5);
+  padding: var(--s3) 0; text-align: center;
+}
+.countdown-clock {
+  max-width: 100%; padding: .06em .16em .12em .14em;
+  background: linear-gradient(225deg, transparent calc(var(--cut) * 1.5), var(--paper) calc(var(--cut) * 1.5 + .5px));
+  box-shadow: var(--sh-lg) var(--red);
+  color: var(--label); font-family: var(--font-num); font-size: var(--clock-fs); font-weight: 400; line-height: 1; letter-spacing: .01em;
+  font-variant-numeric: tabular-nums lining-nums; white-space: nowrap;
+}
+.countdown-clock.soon { color: var(--soon); text-decoration: underline .06em; text-underline-offset: .05em; }
+.countdown-clock.none { color: var(--muted); }
+/* ahora: la placa pasa a roja, inclinada y en mayúsculas, con el golpe y el cuadrado que parpadea */
+.countdown-clock.now {
+  display: inline-flex; align-items: center; gap: .14em; padding: .14em .3em .12em;
+  background: var(--now); color: var(--on-now); box-shadow: inset 0 0 0 var(--stroke) var(--ink), var(--sh-lg) var(--paper);
+  font-size: calc(var(--clock-fs) * .6); letter-spacing: .05em; text-transform: uppercase;
+  transform: skewX(var(--skew)); animation: now-hit 480ms var(--ease);
+}
+.countdown-clock.now::before { content: ''; flex: none; width: .22em; height: .22em; background: currentColor; animation: blink 1.2s steps(2, jump-none) infinite; }
+.countdown.is-stale .countdown-clock { filter: grayscale(1); animation: none; }
+.countdown.is-stale .countdown-clock:not(.now) { color: var(--muted); }
+.countdown.is-stale .countdown-clock::before { animation: none; }
+/* suelto sobre tinta: --label-2 (AA) con el tajo rojo de .hint-c delante */
+.countdown-dist {
+  display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 var(--s2);
+  max-width: 36ch; color: var(--label-2); font-size: var(--fs-body); font-weight: 600; line-height: 1.4;
+}
+.countdown-dist::before { content: ''; flex: none; align-self: center; width: 12px; height: 12px; background: var(--red); transform: skewX(var(--skew-strong)); }
+.countdown-dist strong { color: var(--label); font-weight: 800; font-variant-numeric: tabular-nums; }
+.countdown-stale { max-width: 40ch; margin: 0; text-align: left; }
+.countdown-gone { display: flex; flex-direction: column; align-items: center; gap: var(--s6); max-width: 20em; }
+.countdown-gone p {
+  color: var(--label); font-family: var(--font-display); font-size: clamp(26px, 7vw, 44px); font-weight: 400; line-height: 1.12;
+  letter-spacing: var(--track); text-transform: uppercase;
+}
+.countdown-loading {
+  display: grid; place-items: center; min-height: calc(var(--clock-fs) * 1.18);
+  color: var(--muted); font-family: var(--font-display); font-size: calc(var(--clock-fs) * .3); font-weight: 400; letter-spacing: var(--track); text-transform: uppercase;
+  animation: breathe 1.2s ease-in-out infinite;
+}
+/* móvil en horizontal: menos aire para que el reloj quepa en alto */
+@media (max-height: 460px) {
+  .countdown { gap: var(--s1); padding-top: calc(var(--safe-t) + var(--s2)); padding-bottom: calc(var(--safe-b) + var(--s2)); }
+  .countdown .chip { min-width: 54px; height: 40px; font-size: 26px; }
+  .countdown-title strong { font-size: 22px; }
+  .countdown-body { gap: var(--s3); padding: var(--s1) 0; }
+}
 
 /* controles segmentados */
 /* controles segmentados: pletina de tinta con contorno; la opción activa es un tajo rojo inclinado */
@@ -1402,7 +1476,7 @@ ol.route.line-route { margin-bottom: var(--s6); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   /* las entradas de pantalla, hojas y avisos se quedan en un fundido corto; el tajo, golpes y sacudidas desaparecen */
-  .hero, main, .sheet, .sheet-bg, .toast, .alert-banner { animation: fade 120ms ease-out both !important; }
+  .hero, main, .sheet, .sheet-bg, .countdown, .toast, .alert-banner { animation: fade 120ms ease-out both !important; }
   .navbar::after { display: none; }
   @supports (animation-timeline: scroll()) {
     .navbar::before, .navbar-title { animation: fade-in linear both !important; animation-timeline: scroll(root block) !important; }

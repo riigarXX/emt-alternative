@@ -116,6 +116,10 @@ El tajo rojo y blanco del `body` solo ocupa la altura de la barra de navegación
 
 `public/privacidad.html` y `public/auth-relay.html` no cargan `styles.css` ni Anton. Llevan un CSS propio con los mismos valores: tinta con trama, papel recortado con sombra roja y rótulos en `Impact` o la condensada del sistema. Si cambias la paleta, actualízalas también.
 
+### Cuenta atrás a pantalla completa (`.countdown`)
+
+Capa fija (`z-index` 30, por encima de `.sheet-bg`, que se oculta con `.is-covered`) de tinta con trama y márgenes seguros. El reloj (`.countdown-clock`) es una placa de papel recortado con sombra dura roja y cifras tabulares en Anton. Su tamaño sale de `--clock-fs` (34vw, limitado por 44dvh en horizontal y por 300 px en escritorio), de modo que «45:00» cabe en 320 px. Los estados son los mismos que los de la ETA: pronto, ahora, sin dato y antiguo. La distancia va suelta sobre la tinta en `--label-2`, con el tajo rojo de `.hint-c`.
+
 ### Rótulo de sección
 
 `.recents-head h2`, `.section-title` y `.schedules-section h2` usan Anton en mayúsculas con un tajo rojo inclinado delante (`::before`).
@@ -156,6 +160,7 @@ Todo se anima con `transform`, `opacity` o `clip-path`, nunca propiedades de lay
 | Pasa a «Ahora» | `.eta.now b` (`now-hit`) | Una sola sacudida con destello (anillo blanco y rojo) de 480 ms. Luego solo parpadea el cuadrado. | Nada |
 | Hoja inferior | `.sheet` (`sheet-up`) | Sube girada −4° y se asienta con rebote. Al cerrar desaparece al momento. | Fundido de 120 ms |
 | Avisos flotantes | `.toast`, `.alert-banner` (`toast`) | Barrido inclinado de izquierda a derecha | Fundido de 120 ms |
+| Cuenta atrás | `.countdown` (`screen-in`); `.countdown-clock.now` (`now-hit`) | Se revela con el recorte inclinado de la entrada de pantalla; al pasar a «Ahora», la placa roja da el golpe y luego solo parpadea el cuadrado | Fundido de 120 ms; sin golpe ni parpadeo |
 
 Las animaciones del bus 3D y de los mapas son independientes y no se tocan desde aquí.
 

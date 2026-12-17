@@ -218,10 +218,20 @@ export default function LiveBusMap({ route, from, to, line, bus, note }: Props) 
     node.addEventListener('wheel', stopFollowing, { passive: true })
     node.addEventListener('keydown', onKey)
 
-    // la hoja entra animada: el tamaño real del contenedor llega después; al cambiar se vuelve a encuadrar
+    // la hoja entra animada: el tamaño real del contenedor llega después; al cambiar se vuelve a encuadrar.
+    // Oculta (la cuenta atrás tapa la hoja) mide 0: no se toca, y al volver solo se recoloca, sin forzar
+    // el encuadre, para que el usuario encuentre el mapa como lo dejó.
+    let sized = false
+    let away = false
     const resize = window.ResizeObserver && new ResizeObserver(() => {
+      if (!node.offsetWidth || !node.offsetHeight) {
+        away = sized
+        return
+      }
       m.invalidateSize()
-      frameView(m, followRef.current, targets.current, true, false, pad.current)
+      frameView(m, followRef.current, targets.current, !away, false, pad.current)
+      sized = true
+      away = false
     })
     resize?.observe(node)
     map.current = m

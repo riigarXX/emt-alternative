@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
-import { useArrivals } from '../hooks/useArrivals'
+import { useTrackedBus } from '../hooks/useTrackedBus'
 import { getRoute } from '../lib/api'
-import { followBus, placeBus, type BusSource } from '../lib/busPosition'
+import { placeBus, type BusSource } from '../lib/busPosition'
 import { errorMessage } from '../lib/errors'
 import { ago, buzz, fmtDist, fmtEta, lineKind } from '../lib/format'
-import { liveEta, MAX_EXTRAPOLATE_MS } from '../lib/logic'
 import type { RouteInfo, RouteParams } from '../lib/types'
 import { Icon, I } from './Icon'
 import { LineChip } from './LineChip'
@@ -12,9 +11,6 @@ import type { BusOnMap } from './LiveBusMap'
 import { MapBoundary } from './MapBoundary'
 
 const LiveBusMap = lazy(() => import('./LiveBusMap'))
-
-// Con la hoja abierta se sigue a un bus concreto: se refresca más a menudo que las listas.
-const SHEET_REFRESH_MS = 10000
 
 type SheetView = 'map' | 'list'
 
@@ -34,7 +30,13 @@ const SOURCE_HINT: Record<BusSource, string> = {
 const VIEWS: [SheetView, string, string][] = [['map', 'Mapa', I.map], ['list', 'Paradas', I.list]]
 
 /* ---------- Recorrido ---------- */
-export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & { onClose: () => void }) {
+interface RouteSheetProps extends RouteParams {
+  onClose: () => void
+  onCountdown: (p: RouteParams) => void // abre la cuenta atrás a pantalla completa de este bus
+  covered?: boolean // la cuenta atrás está encima: deja de pedir tiempos mientras tanto
+}
+
+export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, covered = false }: RouteSheetProps) {
   const [route, setRoute] = useState<RouteInfo | null>(null)
   const [err, setErr] = useState('')
   const [dy, setDy] = useState(0)
@@ -44,14 +46,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
   const [view, setView] = useState<SheetView | null>(() => (bus.pos ? 'map' : null))
 
   // la hoja se abre con la foto de un bus; después sigue a ese mismo bus en los refrescos
-  const { data, now } = useArrivals([stop], SHEET_REFRESH_MS)
-  const state = data[stop.id]
-  const fresh = state?.lines && state.t > t ? state : null
-  const match = fresh ? followBus(fresh.lines[line], bus, t, fresh.t) : null
-  const gone = Boolean(fresh && !match)
-  const current = match || bus
-  const since = match && fresh ? fresh.t : t
-  const stale = !gone && now - since > MAX_EXTRAPOLATE_MS
+  const { current, since, now, gone, stale, eta: left } = useTrackedBus({ stop, line, bus, t }, covered)
   const dist = gone ? NaN : current.dist
   const eta = gone ? NaN : current.eta
 
@@ -114,7 +109,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
     startY.current = null
   }
 
-  const f = fmtEta(gone ? NaN : liveEta(current.eta, since, now))
+  const f = fmtEta(left)
   const from = r ? Math.max(0, (r.busIdx >= 0 ? r.busIdx : r.userIdx) - 2) : 0
   const to = r ? Math.min(r.stops.length, r.userIdx + 7) : 0
   const mapNote = fix
@@ -124,7 +119,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
       : ''
 
   return (
-    <div className="sheet-bg" onClick={onClose} style={{ opacity: 1 - dy / 600 }}>
+    <div className={`sheet-bg ${covered ? 'is-covered' : ''}`} onClick={onClose} style={{ opacity: 1 - dy / 600 }}>
       <div className={`sheet kind-${lineKind(line)}`} onClick={(e) => e.stopPropagation()} style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: dy ? 'none' : undefined }}>
         <div className="sheet-top" onTouchStart={down} onTouchMove={move} onTouchEnd={up}>
           <div className="grab" />
@@ -145,6 +140,17 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose }: RouteParams & 
               <strong>{fmtDist(dist)}</strong>
               <small>hasta tu parada{bus.bus ? ` · bus ${bus.bus}` : ''}</small>
             </span>
+            {!gone && (
+              <button
+                type="button"
+                className="icon-btn light sheet-eta-full"
+                aria-label="Pantalla completa"
+                title="Pantalla completa"
+                onClick={() => { buzz(); onCountdown({ stop, line, bus: current, dest, t: since }) }}
+              >
+                <Icon d={I.expand} size={20} />
+              </button>
+            )}
           </div>
           {stale && <p className="stale-note" role="status">Datos de {ago(since, now)}.</p>}
           {gone && <p className="stale-note" role="status">Este autobús ya no figura entre los próximos de la parada.</p>}

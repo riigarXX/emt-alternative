@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago, fmtDay, fmtDist, fmtEta, fmtPeriod, lineKind } from './format'
+import { ago, clockSpeech, fmtClock, fmtDay, fmtDist, fmtEta, fmtPeriod, lineKind } from './format'
 import { NO_ETA } from './logic'
 
 // Fechas en hora local: así los tests no dependen de la zona horaria de la máquina.
@@ -129,5 +129,57 @@ describe('fmtPeriod', () => {
 
   it('sin fechas: vacío', () => {
     expect(fmtPeriod(undefined, undefined, NOW)).toBe('')
+  })
+})
+
+describe('fmtClock', () => {
+  it('sin estimación', () => {
+    expect(fmtClock(NaN)).toBe('—')
+    expect(fmtClock(NO_ETA)).toBe('—')
+    expect(fmtClock(Infinity)).toBe('—')
+  })
+
+  it('"Ahora" hasta 30 s (y con valores negativos)', () => {
+    expect(fmtClock(0)).toBe('Ahora')
+    expect(fmtClock(30)).toBe('Ahora')
+    expect(fmtClock(-3)).toBe('Ahora')
+  })
+
+  it('minutos y segundos con dos cifras', () => {
+    expect(fmtClock(31)).toBe('0:31')
+    expect(fmtClock(45)).toBe('0:45')
+    expect(fmtClock(60)).toBe('1:00')
+    expect(fmtClock(125)).toBe('2:05')
+    expect(fmtClock(599.6)).toBe('10:00')
+  })
+
+  it('por encima de 45 min muestra "+45"', () => {
+    expect(fmtClock(45 * 60)).toBe('45:00')
+    expect(fmtClock(45 * 60 + 1)).toBe('+45')
+  })
+})
+
+describe('clockSpeech', () => {
+  it('vacío sin estimación', () => {
+    expect(clockSpeech(NaN)).toBe('')
+    expect(clockSpeech(NO_ETA)).toBe('')
+  })
+
+  it('llegando hasta 30 s', () => {
+    expect(clockSpeech(30)).toBe('El autobús está llegando')
+    expect(clockSpeech(0)).toBe('El autobús está llegando')
+  })
+
+  it('el mismo texto durante todo el minuto que muestra el reloj', () => {
+    expect(clockSpeech(31)).toBe('Falta menos de 1 minuto')
+    expect(clockSpeech(59)).toBe('Falta menos de 1 minuto')
+    expect(clockSpeech(60)).toBe('Falta 1 minuto')
+    expect(clockSpeech(119)).toBe('Falta 1 minuto')
+    expect(clockSpeech(120)).toBe('Faltan 2 minutos')
+    expect(clockSpeech(125)).toBe('Faltan 2 minutos')
+  })
+
+  it('por encima de 45 min', () => {
+    expect(clockSpeech(45 * 60 + 1)).toBe('Faltan más de 45 minutos')
   })
 })

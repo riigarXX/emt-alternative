@@ -3,6 +3,7 @@ import { AccountSheet } from './components/AccountSheet'
 import { Favorites, type FavPatch } from './components/Favorites'
 import { Icon, I } from './components/Icon'
 import { Nearby, type NearbyMode } from './components/Nearby'
+import { Countdown } from './components/Countdown'
 import { RouteSheet } from './components/RouteSheet'
 import { Search } from './components/Search'
 import { StopView, type ScheduleTools, type StopTools } from './components/StopView'
@@ -24,6 +25,7 @@ import type { ArrivalAlert, Fav, Layer, LineParams, MapMemory, RouteParams, Stop
 
 type RouteLayer = Extract<Layer, { type: 'route' }>
 type LineLayer = Extract<Layer, { type: 'line' }>
+type CountdownLayer = Extract<Layer, { type: 'countdown' }>
 
 interface Toast {
   msg: string
@@ -65,6 +67,7 @@ export default function App() {
   const openLine = layers.find((l): l is LineLayer => l.type === 'line')
   const peek = layers.find((l) => l.type === 'peek')?.stop
   const route = layers.find((l): l is RouteLayer => l.type === 'route')
+  const countdown = layers.find((l): l is CountdownLayer => l.type === 'countdown')
   const accountOpen = auth.enabled && layers.some((l) => l.type === 'account')
 
   // Toda parada que se abre (Buscar, Mapa o un enlace) pasa a recientes; se guarda tal como se abrió.
@@ -76,6 +79,7 @@ export default function App() {
 
   const pushStop = (stop: Stop) => nav.push({ type: 'stop', tab, stop })
   const pushRoute = (r: RouteParams) => nav.push({ type: 'route', tab, ...r })
+  const pushCountdown = (r: RouteParams) => nav.push({ type: 'countdown', tab, ...r })
   const pushLine = (line: string) => nav.push({ type: 'line', tab, line, dir: 1, view: 'list' })
   // sentido y modo se guardan en la propia capa (sin apilar historial) para que sobrevivan a recargas
   const updateLine = (patch: Partial<Pick<LineParams, 'dir' | 'view'>>) => {
@@ -351,7 +355,8 @@ export default function App() {
         </button>
       </nav>
 
-      {route && <RouteSheet {...route} onClose={nav.back} />}
+      {route && <RouteSheet {...route} onClose={nav.back} onCountdown={pushCountdown} covered={Boolean(countdown)} />}
+      {countdown && <Countdown {...countdown} onClose={nav.back} />}
       {accountOpen && <AccountSheet auth={auth} sync={sync} onClose={nav.back} />}
     </div>
   )

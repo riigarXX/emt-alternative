@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_EXTRAPOLATE_MS, NO_ETA, isFar, liveEta, nearestStops, stopsInBounds } from './logic'
+import { MAX_EXTRAPOLATE_MS, NO_ETA, countdownCue, isFar, liveEta, nearestStops, stopsInBounds } from './logic'
 import type { Stop, StopWithDist } from './types'
 
 // ~111 m por milésima de grado de latitud: paradas en fila hacia el norte desde Sol.
@@ -100,5 +100,32 @@ describe('stopsInBounds', () => {
 
   it('con el límite justo no recorta', () => {
     expect(stopsInBounds(list, bounds, center, 4).stops).toHaveLength(4)
+  })
+})
+
+describe('countdownCue', () => {
+  it('sin lectura anterior no avisa (lo ya pasado al abrir no se repite)', () => {
+    expect(countdownCue(undefined, 40)).toBeNull()
+    expect(countdownCue(undefined, 10)).toBeNull()
+    expect(countdownCue(NaN, 10)).toBeNull()
+    expect(countdownCue(NO_ETA, 10)).toBeNull()
+  })
+
+  it('avisa al bajar de 1 minuto', () => {
+    expect(countdownCue(60, 59)).toBe('minute')
+    expect(countdownCue(75, 45)).toBe('minute')
+  })
+
+  it('avisa al pasar a "Ahora", también si se salta el minuto', () => {
+    expect(countdownCue(31, 30)).toBe('now')
+    expect(countdownCue(90, 20)).toBe('now')
+  })
+
+  it('no avisa en los demás ticks', () => {
+    expect(countdownCue(59, 58)).toBeNull()
+    expect(countdownCue(30, 29)).toBeNull()
+    expect(countdownCue(120, 119)).toBeNull()
+    expect(countdownCue(40, 70)).toBeNull()
+    expect(countdownCue(40, NaN)).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { NO_ETA } from './logic'
+import { NO_ETA, NOW_S } from './logic'
 
 export interface EtaText {
   num: string
@@ -8,11 +8,32 @@ export interface EtaText {
 
 export function fmtEta(sec: number): EtaText {
   if (!Number.isFinite(sec) || sec >= NO_ETA) return { num: '—', unit: '', cls: 'none' }
-  if (sec <= 30) return { num: 'Ahora', unit: '', cls: 'now' }
+  if (sec <= NOW_S) return { num: 'Ahora', unit: '', cls: 'now' }
   if (sec < 60) return { num: '<1', unit: 'min', cls: 'soon' }
   const m = Math.round(sec / 60)
   if (m > 45) return { num: '+45', unit: 'min', cls: '' }
   return { num: String(m), unit: 'min', cls: m <= 3 ? 'soon' : '' }
+}
+
+// Tope de la cuenta atrás: más allá, la estimación de la EMT no merece segundos.
+const MAX_CLOCK_S = 45 * 60
+
+// Cuenta atrás a pantalla completa: "2:05", "0:45"; "Ahora" hasta 30 s y "+45" por encima de 45 min.
+export function fmtClock(sec: number): string {
+  if (!Number.isFinite(sec) || sec >= NO_ETA) return '—'
+  if (sec <= NOW_S) return 'Ahora'
+  if (sec > MAX_CLOCK_S) return '+45'
+  const s = Math.round(sec)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+// Lo que se anuncia a los lectores de pantalla: solo cambia con el minuto de fmtClock y al llegar.
+export function clockSpeech(sec: number): string {
+  if (!Number.isFinite(sec) || sec >= NO_ETA) return ''
+  if (sec <= NOW_S) return 'El autobús está llegando'
+  if (sec > MAX_CLOCK_S) return 'Faltan más de 45 minutos'
+  const m = Math.floor(Math.round(sec) / 60)
+  return m === 0 ? 'Falta menos de 1 minuto' : m === 1 ? 'Falta 1 minuto' : `Faltan ${m} minutos`
 }
 
 export function fmtDist(m: number): string {

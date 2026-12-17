@@ -36,4 +36,9 @@ export const I = {
   iosShare: 'M8 9H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2M12 2v13M8 6l4-4 4 4',
   plusSquare: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8',
   install: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  // flechas hacia las esquinas: abrir a pantalla completa
+  expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  // esquinas hacia fuera / hacia dentro: ocupar toda la pantalla del dispositivo o salir
+  fullscreen: 'M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5',
+  fullscreenExit: 'M3 8h5V3M16 3v5h5M21 16h-5v5M8 21v-5H3',
 } as const

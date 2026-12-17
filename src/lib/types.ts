@@ -154,6 +154,7 @@ export type Layer =
   | { type: 'stop'; tab: Tab; stop: Stop }
   | { type: 'peek'; tab: Tab; stop: Stop }
   | ({ type: 'route'; tab: Tab } & RouteParams)
+  | ({ type: 'countdown'; tab: Tab } & RouteParams) // cuenta atrás a pantalla completa, encima del recorrido
   | ({ type: 'line'; tab: Tab } & LineParams)
   | { type: 'account'; tab: Tab }
 
