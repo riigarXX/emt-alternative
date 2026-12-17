@@ -89,6 +89,8 @@ export interface Arrival {
   bus?: number | string // identificador del vehículo
   dest: string
   pos: LatLon | null // GPS del bus; null si la EMT no la da
+  posType?: string // positionTypeBus de la EMT: "0" es la posición normal; el resto, sin documentar
+  isHead?: boolean // isHead de la EMT (significado sin documentar: no se usa para decidir nada)
 }
 
 // { [línea]: los 2 próximos buses }
@@ -194,7 +196,8 @@ export interface EmtArrive {
   destination?: string
   estimateArrive?: number | string
   DistanceBus?: number | string
-  positionTypeBus?: string
+  positionTypeBus?: string | number
+  isHead?: string | boolean
   geometry?: EmtGeometry
 }
 

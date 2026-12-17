@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { locateBus, norm, searchStops } from './api'
+import { locateBus, norm, searchStops, toLineArrivals } from './api'
 import type { RouteStop, Stop } from './types'
 
 describe('norm', () => {
@@ -83,5 +83,26 @@ describe('locateBus', () => {
   it('sin coordenadas en la parada del usuario se ignora el GPS', () => {
     const sinPos = route.map((r, i) => (i === USER ? { ...r, pos: null } : r))
     expect(locateBus(sinPos, USER, { pos: { lat: 40.4015, lon: -3.7 } })).toBe(-1)
+  })
+})
+
+describe('toLineArrivals', () => {
+  // elemento real de /arrives/ (parada 5506)
+  const real = {
+    line: '25', stop: '5506', isHead: 'False', destination: 'PLAZA ESPAÑA', deviation: 0, bus: 213,
+    geometry: { type: 'Point', coordinates: [-3.7608872346662645, 40.38508258606966] },
+    estimateArrive: 1325, DistanceBus: 372, positionTypeBus: '3',
+  }
+
+  it('conserva positionTypeBus e isHead', () => {
+    const [a] = toLineArrivals({ data: [{ Arrive: [real] }] })['25']
+    expect(a).toMatchObject({ eta: 1325, dist: 372, bus: 213, dest: 'PLAZA ESPAÑA', posType: '3', isHead: false })
+    expect(a.pos?.lat).toBeCloseTo(40.38508, 5)
+  })
+
+  it('sin esos campos no los inventa', () => {
+    const [a] = toLineArrivals({ data: [{ Arrive: [{ line: '25', estimateArrive: 60, DistanceBus: 200 }] }] })['25']
+    expect(a.posType).toBeUndefined()
+    expect(a.isHead).toBeUndefined()
   })
 })

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { useTrackedBus } from '../hooks/useTrackedBus'
 import { getRoute } from '../lib/api'
-import { placeBus, type BusSource } from '../lib/busPosition'
+import { placeBus, positionReliable, type BusSource } from '../lib/busPosition'
 import { errorMessage } from '../lib/errors'
 import { ago, buzz, fmtDist, fmtEta, lineKind } from '../lib/format'
 import type { RouteInfo, RouteParams } from '../lib/types'
@@ -27,6 +27,9 @@ const SOURCE_HINT: Record<BusSource, string> = {
   stop: 'Posición aproximada según la distancia del bus a la parada.',
 }
 
+// Distancia sin sentido para un bus en marcha (positionReliable): el tiempo vale, la posición no.
+const UNRELIABLE_NOTE = 'Posición no fiable: puede estar esperando en cabecera'
+
 const VIEWS: [SheetView, string, string][] = [['map', 'Mapa', I.map], ['list', 'Paradas', I.list]]
 
 /* ---------- Recorrido ---------- */
@@ -49,6 +52,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
   const { current, since, now, gone, stale, eta: left } = useTrackedBus({ stop, line, bus, t }, covered)
   const dist = gone ? NaN : current.dist
   const eta = gone ? NaN : current.eta
+  const reliable = gone || positionReliable(current)
 
   // el GPS de la EMT suele ir por detrás de su tiempo y distancia: se pinta solo si cuadra con ellos;
   // si no, el punto del recorrido a esa distancia. Entre refrescos avanza al ritmo de la cuenta atrás.
@@ -59,11 +63,13 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
   const fix = useMemo(() => {
     if (!route) return null
     const gps = gpsLat !== undefined && gpsLon !== undefined ? { lat: gpsLat, lon: gpsLon } : null
-    return placeBus(route.stops, route.userIdx, { dist, eta, gps, t: since }, now)
-  }, [route, dist, eta, gpsLat, gpsLon, since, now])
+    return placeBus(route.stops, route.userIdx, { dist, eta, gps, t: since, reliable }, now)
+  }, [route, dist, eta, gpsLat, gpsLon, since, now, reliable])
   const busIdx = fix ? fix.idx : -1
   const r = useMemo(() => (route ? { ...route, busIdx } : null), [route, busIdx])
-  const busOnMap: BusOnMap | null = fix ? { pos: fix.pos, idx: fix.idx, estimated: fix.source !== 'gps' } : null
+  const busOnMap: BusOnMap | null = fix
+    ? { pos: fix.pos, idx: fix.idx, estimated: !reliable || fix.source !== 'gps' }
+    : null
   const hasPos = busOnMap !== null
   const mode: SheetView = view ?? 'list'
 
@@ -74,7 +80,8 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
   // el sentido se decide con la foto del bus con la que se abre la hoja (GPS, destino y distancia)
   const hintLat = bus.pos?.lat
   const hintLon = bus.pos?.lon
-  const hintDist = bus.dist
+  // una distancia en duda podría elegir mal el sentido
+  const hintDist = positionReliable(bus) ? bus.dist : undefined
   const hintDest = bus.dest || dest
   useEffect(() => {
     let alive = true
@@ -112,11 +119,13 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
   const f = fmtEta(left)
   const from = r ? Math.max(0, (r.busIdx >= 0 ? r.busIdx : r.userIdx) - 2) : 0
   const to = r ? Math.min(r.stops.length, r.userIdx + 7) : 0
-  const mapNote = fix
-    ? SOURCE_NOTE[fix.source]
-    : r && !gone
-      ? 'Sin posición del autobús'
-      : ''
+  const mapNote = !reliable
+    ? UNRELIABLE_NOTE
+    : fix
+      ? SOURCE_NOTE[fix.source]
+      : r && !gone
+        ? 'Sin posición del autobús'
+        : ''
 
   return (
     <div className={`sheet-bg ${covered ? 'is-covered' : ''}`} onClick={onClose} style={{ opacity: 1 - dy / 600 }}>
@@ -137,8 +146,8 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
           <div className={`sheet-eta ${stale ? 'is-stale' : ''}`}>
             <span className={`eta big ${f.cls}`}><b key={f.num}>{f.num}</b>{f.unit && <small>{f.unit}</small>}</span>
             <span className="eta-info">
-              <strong>{fmtDist(dist)}</strong>
-              <small>hasta tu parada{bus.bus ? ` · bus ${bus.bus}` : ''}</small>
+              {reliable && <strong>{fmtDist(dist)}</strong>}
+              <small>{reliable ? 'hasta tu parada' : 'Distancia no disponible'}{bus.bus ? ` · bus ${bus.bus}` : ''}</small>
             </span>
             {!gone && (
               <button
@@ -168,7 +177,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
             <div className="live-map-wrap">
               <MapBoundary>
                 <Suspense fallback={<div className="skeleton tall map-loading" />}>
-                  <LiveBusMap route={r} from={from} to={to} line={line} bus={busOnMap} note={mapNote} />
+                  <LiveBusMap route={r} from={from} to={to} line={line} bus={busOnMap} note={mapNote} uncertain={!reliable} />
                 </Suspense>
               </MapBoundary>
             </div>
@@ -195,7 +204,8 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
                   })}
                 </ol>
               )}
-              {r && r.busIdx >= 0 && fix && (
+              {r && !reliable && <p className="hint-c dark">{UNRELIABLE_NOTE}.</p>}
+              {r && reliable && r.busIdx >= 0 && fix && (
                 <p className="hint-c dark">{SOURCE_HINT[fix.source]}</p>
               )}
             </>

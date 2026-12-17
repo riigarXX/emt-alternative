@@ -13,7 +13,7 @@ Pensado para leerse igual de bien por una persona que por un agente.
 
 ## 📖 Cómo leer este archivo
 
-Hay **2 tareas activas** repartidas en **2 categorías**: 🟡 2 pendientes.
+Hay **1 tareas activas** repartidas en **1 categoría**: 🟡 1 pendiente.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -22,7 +22,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 1 | Funcionalidad nueva que el producto todavía no tiene. |
+| ✨ **Features** <br>`feature` | — | Funcionalidad nueva que el producto todavía no tiene. |
 | 🚀 **Mejoras** <br>`mejora` | 1 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
@@ -53,17 +53,6 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 > Al pasar una tarea a ✅ `finalizada` se archiva sola en `tasksDone.md`.
 
 ---
-
-<!-- cat:feature -->
-## ✨ Features
-
-> Funcionalidad nueva que el producto todavía no tiene.
->
-> **1** tarea · 🟡 1 pendiente
-
-| ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| f1581306-8c6b-4413-b2bf-4a042745c5e2 | Ocupación y accesibilidad del bus | Mostrar ocupación/PMR si la API de llegadas lo devuelve. Agentes implicados: implementador, estilista. | implementador | 2 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras

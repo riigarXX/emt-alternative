@@ -79,6 +79,11 @@ describe('parseIncidents', () => {
     expect(parse({ Arrive: [{ line: '27' }] })).toEqual([])
   })
 
+  it('sin incidencias la EMT manda "Incident": {} (forma real): vacío, sin errores', () => {
+    expect(parse({ Arrive: [{ line: '27' }], Incident: {} })).toEqual([])
+    expect(parse({ Incident: {} })).toEqual([])
+  })
+
   it('forma habitual: Incident.ListaIncident.data[] dentro de data[0]', () => {
     const r = parse({ Arrive: [], Incident: { ListaIncident: { data: [item] } } })
     expect(r).toEqual([{ id: 'a1', title: 'Desvío línea 27', description: 'Por obras', from: undefined, to: undefined, url: undefined, lines: ['27'] }])

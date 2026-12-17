@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { bearing, busHeading, chooseBusFix, followBus, GPS_AGREE_M, liveRest, placeBus, routePoint } from './busPosition'
+import {
+  bearing, busHeading, chooseBusFix, followBus, GPS_AGREE_M, implausibleFix, liveRest, MIN_BUS_SPEED_MS, MIN_SPEED_CHECK_ETA_S, placeBus,
+  positionReliable, routePoint, shownDist,
+} from './busPosition'
 import { haversine } from './geo'
 import { MAX_EXTRAPOLATE_MS, NO_ETA } from './logic'
 import type { Arrival, LatLon, RouteStop } from './types'
@@ -244,5 +247,86 @@ describe('busHeading', () => {
     expect(busHeading(solo, 1, at)).toBeNull()
     expect(busHeading(solo, 1, at, ele[0].pos)).toBeNull()
     expect(busHeading([], 0, { pos: ele[0].pos!, idx: -1 })).toBeNull()
+  })
+})
+
+describe('implausibleFix / positionReliable', () => {
+  // respuesta real de /arrives/ en la parada 5506
+  const real: Pick<Arrival, 'dist' | 'eta' | 'posType'>[] = [
+    { eta: 21, dist: 64, posType: '0' },
+    { eta: 314, dist: 1119, posType: '0' },
+    { eta: 1009, dist: 3077, posType: '0' },
+  ]
+
+  it('buses reales con posición normal y velocidad coherente: fiables', () => {
+    for (const b of real) expect(positionReliable(b)).toBe(true)
+  })
+
+  it('bus real a 372 m y 22 min con positionTypeBus 3: no fiable', () => {
+    expect(positionReliable({ eta: 1325, dist: 372, posType: '3' })).toBe(false)
+  })
+
+  it('un tipo de posición distinto de "0" basta, aunque la velocidad cuadre', () => {
+    expect(implausibleFix(1119, 314, '3')).toBe(true)
+  })
+
+  it('sin positionTypeBus decide la velocidad', () => {
+    expect(implausibleFix(1119, 314)).toBe(false)
+    expect(implausibleFix(372, 1325)).toBe(true)
+  })
+
+  it('atasco (600 m en 6 min, 1,7 m/s): fiable', () => {
+    expect(implausibleFix(600, 360, '0')).toBe(false)
+  })
+
+  it('llegadas cercanas: distancia y tiempo pequeños son coherentes', () => {
+    expect(implausibleFix(0, 0, '0')).toBe(false)
+    expect(implausibleFix(64, 0, '0')).toBe(false)
+    expect(implausibleFix(100, 180, '0')).toBe(false)
+    expect(implausibleFix(0, MIN_SPEED_CHECK_ETA_S, '0')).toBe(false)
+  })
+
+  it('distancia 0 con la llegada lejana: no fiable', () => {
+    expect(implausibleFix(0, 600, '0')).toBe(true)
+  })
+
+  it('justo en el umbral de velocidad sigue siendo fiable', () => {
+    expect(implausibleFix(MIN_BUS_SPEED_MS * 600, 600)).toBe(false)
+    expect(implausibleFix(MIN_BUS_SPEED_MS * 600 - 1, 600)).toBe(true)
+  })
+
+  it('sin tiempo o distancia válidos no se juzga la velocidad', () => {
+    expect(implausibleFix(NaN, 900)).toBe(false)
+    expect(implausibleFix(100, NaN)).toBe(false)
+    expect(implausibleFix(100, NO_ETA)).toBe(false)
+  })
+})
+
+describe('placeBus con la posición en duda', () => {
+  const reading = { dist: 50, eta: 1325, t: 0, reliable: false }
+
+  it('no usa la distancia: sin GPS no se pinta', () => {
+    expect(placeBus(route, USER, { ...reading, gps: null }, 0)).toBeNull()
+  })
+
+  it('GPS cerca del recorrido: en su GPS y sin avanzar con la cuenta atrás', () => {
+    const gps = { lat: at(0).lat + 0.0002, lon: LON }
+    const fix = placeBus(route, USER, { ...reading, gps }, MAX_EXTRAPOLATE_MS)
+    expect(fix).toEqual({ pos: gps, idx: 0, source: 'gps', rest: NaN })
+  })
+
+  it('GPS lejos del recorrido: no se pinta', () => {
+    expect(placeBus(route, USER, { ...reading, gps: { lat: at(0).lat, lon: LON + 0.02 } }, 0)).toBeNull()
+  })
+
+  it('fiable por defecto: se sitúa con la distancia como siempre', () => {
+    expect(placeBus(route, USER, { dist: 50, eta: 60, gps: null, t: 0 }, 0)?.source).toBe('distance')
+  })
+})
+
+describe('shownDist', () => {
+  it('la distancia solo se enseña si la posición es fiable', () => {
+    expect(shownDist({ eta: 314, dist: 1119, posType: '0' })).toBe(1119)
+    expect(shownDist({ eta: 1325, dist: 372, posType: '3' })).toBeNaN()
   })
 })

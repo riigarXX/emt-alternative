@@ -39,6 +39,7 @@ interface Props {
   line: string
   bus: BusOnMap | null
   note: string // de dónde sale la posición (GPS o estimada)
+  uncertain?: boolean // posición en duda (p. ej. esperando en cabecera): el encuadre automático no sigue al bus
 }
 
 const busIcon = (line: string, estimated: boolean) =>
@@ -113,7 +114,7 @@ function frameView(m: L.Map, follow: Follow, { bus, user }: Targets, force: bool
   }
 }
 
-export default function LiveBusMap({ route, from, to, line, bus, note }: Props) {
+export default function LiveBusMap({ route, from, to, line, bus, note, uncertain = false }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const routeLayer = useRef<L.LayerGroup | null>(null)
@@ -147,9 +148,11 @@ export default function LiveBusMap({ route, from, to, line, bus, note }: Props) 
   const userLat = userPos?.lat
   const userLon = userPos?.lon
   // últimos puntos a encuadrar, para los manejadores de Leaflet y del ResizeObserver
+  // (un bus con la posición en duda no se persigue solo: únicamente al pedirlo con el botón)
+  const busPoint = busLat !== undefined && busLon !== undefined ? L.latLng(busLat, busLon) : null
   const targets = useRef<Targets>({ bus: null, user: null })
   targets.current = {
-    bus: busLat !== undefined && busLon !== undefined ? L.latLng(busLat, busLon) : null,
+    bus: uncertain ? null : busPoint,
     user: userLat !== undefined && userLon !== undefined ? L.latLng(userLat, userLon) : null,
   }
 
@@ -362,7 +365,7 @@ export default function LiveBusMap({ route, from, to, line, bus, note }: Props) 
   useEffect(() => {
     const m = map.current
     if (m) frameView(m, followRef.current, targets.current, false, !reducedMotion(), pad.current)
-  }, [busLat, busLon, userLat, userLon])
+  }, [busLat, busLon, userLat, userLon, uncertain])
 
   // siguiendo bus y parada, el botón centra solo el bus; en cualquier otro caso vuelve a enseñar los dos
   const overview = follow !== 'both' && userPos !== null
@@ -372,14 +375,14 @@ export default function LiveBusMap({ route, from, to, line, bus, note }: Props) 
     buzz()
     const next: Follow = overview ? 'both' : 'bus'
     setFollow(next)
-    frameView(m, next, targets.current, true, !reducedMotion(), pad.current)
+    frameView(m, next, { ...targets.current, bus: busPoint }, true, !reducedMotion(), pad.current)
   }
 
   return (
     <div className="live-map">
       {/* isolation: los z-index de Leaflet (hasta 1000) no deben salirse de la hoja */}
       <div ref={el} className="live-map-canvas" role="application" aria-label={`Mapa en vivo de la línea ${line}`} style={{ height: '100%', position: 'relative', isolation: 'isolate', zIndex: 0 }} />
-      {note && <p className={`live-map-note ${estimated ? 'is-estimated' : ''}`} role="status">{note}</p>}
+      {note && <p className={`live-map-note ${estimated || uncertain ? 'is-estimated' : ''}`} role="status">{note}</p>}
       {bus && (
         <button type="button" className="live-map-recenter" aria-label={overview ? 'Ver autobús y parada' : 'Centrar en el autobús'} onClick={recenter}>
           <Icon d={overview ? I.map : I.bus} size={22} />

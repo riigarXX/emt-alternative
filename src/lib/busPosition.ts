@@ -129,6 +129,37 @@ export function chooseBusFix(stops: RouteStop[], userIdx: number, dist: number, 
   return pos ? { pos, idx, source: 'stop', rest: NaN } : null
 }
 
+// Por debajo de esta velocidad media (3,6 km/h, paso de peatón) un bus no está circulando hacia la parada.
+// La velocidad comercial de la EMT ronda los 13 km/h y en un atasco serio baja a 5-7 km/h (1,4-2 m/s):
+// ninguno de los dos queda por debajo.
+export const MIN_BUS_SPEED_MS = 1
+// La regla de velocidad solo se aplica a llegadas de más de 5 min: a pocos minutos un semáforo o la espera
+// en una parada pesan tanto que la velocidad media no dice nada (100 m en 3 min es normal).
+export const MIN_SPEED_CHECK_ETA_S = 300
+
+// La distancia (y con ella el GPS) no describe un bus circulando hacia la parada: la EMT marca un tipo de
+// posición distinto del normal ("0"; del resto no hay documentación fiable) o la velocidad que implican
+// distancia y tiempo es imposible (p. ej. 372 m en 22 min: lo probable es que espere en cabecera su hora de
+// salida). El tiempo (estimateArrive) sigue valiendo: solo la posición queda en duda.
+export function implausibleFix(dist: number, eta: number, positionType?: string): boolean {
+  if (positionType !== undefined && positionType !== '0') return true
+  if (!Number.isFinite(dist) || dist < 0 || !Number.isFinite(eta) || eta >= NO_ETA) return false
+  return eta > MIN_SPEED_CHECK_ETA_S && dist / eta < MIN_BUS_SPEED_MS
+}
+
+export const positionReliable = (bus: Pick<Arrival, 'dist' | 'eta' | 'posType'>): boolean =>
+  !implausibleFix(bus.dist, bus.eta, bus.posType)
+
+// Distancia que se puede enseñar como cierta: NaN si la posición está en duda (fmtDist la deja en blanco).
+export const shownDist = (bus: Pick<Arrival, 'dist' | 'eta' | 'posType'>): number => (positionReliable(bus) ? bus.dist : NaN)
+
+// Bus con la posición en duda: ni su distancia ni la cuenta atrás sirven para situarlo o avanzarlo. Su GPS,
+// solo si cae cerca del recorrido anterior a la parada del usuario; si no, no se pinta.
+export function gpsOnRoute(stops: RouteStop[], userIdx: number, gps: LatLon | null): BusFix | null {
+  const fit = gps && userIdx > 0 ? fitGps(stops, userIdx, gps, NaN) : null
+  return gps && fit ? { pos: gps, idx: fit.idx, source: 'gps', rest: NaN } : null
+}
+
 // Metros que le quedan ahora a un bus que estaba a `rest` cuando la EMT daba `eta` segundos (instante `t`):
 // se descuentan al ritmo de la cuenta atrás (liveEta, con su mismo tope MAX_EXTRAPOLATE_MS).
 export function liveRest(rest: number, eta: number, t: number, now: number): number {
@@ -141,12 +172,15 @@ export interface BusReading {
   eta: number
   gps: LatLon | null
   t: number // cuándo llegó el dato
+  reliable?: boolean // false: posición en duda (positionReliable); por defecto se da por buena
 }
 
 // Posición del bus ahora: la elegida con el último dato y avanzada por el recorrido al ritmo de la cuenta
 // atrás, para que entre refrescos el bus no se quede quieto mientras el tiempo baja. El GPS se desplaza lo
 // mismo que avanzaría su proyección en el recorrido, así no salta a la línea entre paradas.
-export function placeBus(stops: RouteStop[], userIdx: number, { dist, eta, gps, t }: BusReading, now: number): BusFix | null {
+// Con la posición en duda, solo su GPS si cae en el recorrido, sin avanzarlo (gpsOnRoute).
+export function placeBus(stops: RouteStop[], userIdx: number, { dist, eta, gps, t, reliable = true }: BusReading, now: number): BusFix | null {
+  if (!reliable) return gpsOnRoute(stops, userIdx, gps)
   const fix = chooseBusFix(stops, userIdx, dist, gps)
   if (!fix || !Number.isFinite(fix.rest)) return fix
   const rest = liveRest(fix.rest, eta, t, now)

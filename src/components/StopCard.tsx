@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { buzz, fmtDist, fmtEta, ago } from '../lib/format'
+import { shownDist } from '../lib/busPosition'
 import { incidentsFor } from '../lib/incidents'
 import { liveEta, MAX_EXTRAPOLATE_MS, NO_ETA } from '../lib/logic'
 import type { ArrivalState, RouteParams, Stop } from '../lib/types'
@@ -88,7 +89,7 @@ export function StopCard({ stop, state, now, editing, onRemove, onOpenRoute, ali
             <span className="mid">
               <span className="dest">{a.dest || 'Destino'}</span>
               <span className="bar"><i className={fa.cls} style={{ width: `${pct}%` }} /></span>
-              <span className="sub">{fmtDist(a.dist)}{fb ? ` · siguiente ${fb.num}${fb.unit ? ' ' + fb.unit : ''}` : ''}</span>
+              <span className="sub">{[fmtDist(shownDist(a)), fb ? `siguiente ${fb.num}${fb.unit ? ' ' + fb.unit : ''}` : ''].filter(Boolean).join(' · ')}</span>
             </span>
             <span className={`eta ${fa.cls}`}>
               <b key={fa.num}>{fa.num}</b>

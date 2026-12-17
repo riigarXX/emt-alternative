@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTrackedBus } from '../hooks/useTrackedBus'
+import { positionReliable } from '../lib/busPosition'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { ago, buzz, clockSpeech, fmtClock, fmtDist, fmtEta, lineKind } from '../lib/format'
 import { countdownCue, type CountdownCue } from '../lib/logic'
@@ -61,6 +62,7 @@ export function Countdown({ stop, line, bus, dest, t, onClose }: RouteParams & {
 
   const state = gone ? 'is-gone' : loading ? 'is-loading' : stale ? 'is-stale' : ''
   const dist = fmtDist(current.dist)
+  const reliable = positionReliable(current)
 
   return (
     <div className={`countdown kind-${lineKind(line)} ${state}`} role="dialog" aria-modal="true" aria-label={`Cuenta atrás de la línea ${line}`}>
@@ -93,7 +95,8 @@ export function Countdown({ stop, line, bus, dest, t, onClose }: RouteParams & {
             <div className={`countdown-clock ${fmtEta(eta).cls}`} role="timer" aria-live="off" aria-atomic="true">
               {fmtClock(eta)}
             </div>
-            {dist && <p className="countdown-dist"><strong>{dist}</strong> hasta tu parada{current.bus ? ` · bus ${current.bus}` : ''}</p>}
+            {dist && reliable && <p className="countdown-dist"><strong>{dist}</strong> hasta tu parada{current.bus ? ` · bus ${current.bus}` : ''}</p>}
+            {dist && !reliable && <p className="countdown-dist">Distancia no disponible{current.bus ? ` · bus ${current.bus}` : ''}</p>}
             {stale && <p className="stale-note countdown-stale" role="status">Datos de {ago(since, now)}. La cuenta atrás está parada.</p>}
           </>
         )}

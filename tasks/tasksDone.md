@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **16 tareas finalizadas** repartidas en **2 categorías**: ✅ 16 finalizadas.
+Hay **18 tareas finalizadas** repartidas en **3 categorías**: ✅ 18 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -20,8 +20,8 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
-| 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 9 | Funcionalidad nueva que el producto todavía no tiene. |
+| 🐛 **Bugs** <br>`bug` | 1 | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
+| ✨ **Features** <br>`feature` | 10 | Funcionalidad nueva que el producto todavía no tiene. |
 | 🚀 **Mejoras** <br>`mejora` | 7 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
@@ -54,12 +54,23 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 ---
 
+<!-- cat:bug -->
+## 🐛 Bugs
+
+> Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto.
+>
+> **1** tarea · ✅ 1 finalizada
+
+| ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 638b166f-0aec-4321-a0af-ce9bd221a88d | Bus con posición no fiable pintado junto a la parada | Con positionTypeBus distinto de 0 o distancia incoherente con el tiempo (p. ej. 372 m y 22 min), el mapa colocaba el bus casi en la parada. No usar esa distancia/GPS para situarlo y avisar de posición no fiable. | implementador | 1 | ✅ finalizada | BUG: con positionTypeBus distinto de 0 o distancia incoherente con el tiempo, el bus se situaba por DistanceBus junto a la parada → SOL: positionReliable/implausibleFix en busPosition.ts; sin fiabilidad no se usa la distancia, se avisa 'Posición no fiable' y se oculta la distancia | 2026-12-17 | 2026-12-17 |
+
 <!-- cat:feature -->
 ## ✨ Features
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **9** tareas · ✅ 9 finalizadas
+> **10** tareas · ✅ 10 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -72,6 +83,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | ca1c9e10-407a-417d-bc08-c3a751bd8ba4 | Onboarding e invitación a instalar | Primera vez sin favoritos: proponer paradas cercanas y guía para instalar la PWA (beforeinstallprompt en Android, instrucciones en iOS, necesario para push). Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | a327e133-9a02-4db2-8378-5b4c7a704eae | BiciMAD y otros transportes en Cercanas | Mostrar BiciMAD y otros transportes en la pestaña Cercanas. Agentes implicados: implementador, estilista. Solo BiciMAD (GET /v1/transport/bicimad/stations/ vía proxy, caché 60 s). Pendiente verificar en producción que el endpoint sigue activo y los nombres de campos. Metro/Cercanías no incluidos. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | c4e62de0-822f-487f-8f01-f3fd876f9637 | Planificador de A a B | Búsqueda por dirección/lugar y cálculo de ruta. Agentes implicados: implementador, estilista. Pestaña Ir: rutas propias solo bus EMT (directas y 1 transbordo, esperas en vivo), direcciones con CartoCiudad vía /api/geo, mapa del itinerario y 'Cómo llegar aquí'. Pendiente validar tiempos con datos reales. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-17 |
+| f1581306-8c6b-4413-b2bf-4a042745c5e2 | Ocupación y accesibilidad del bus | Mostrar ocupación/PMR si la API de llegadas lo devuelve. Agentes implicados: implementador, estilista. DESCARTADA: la respuesta real de /arrives/ de la EMT (2026-12-17) no trae ocupación ni accesibilidad (StopInfo y ExtraInfo vacíos); retomar solo si la EMT lo publica. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-17 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras

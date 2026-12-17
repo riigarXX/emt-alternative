@@ -161,7 +161,7 @@ export async function getStopArrivals(stopId: string, knownLines: string[] = [])
   return { lines, incidents: parseIncidents(json.data?.[0], known) }
 }
 
-function toLineArrivals(json: EmtEnvelope<EmtArrivesData>): LineArrivals {
+export function toLineArrivals(json: EmtEnvelope<EmtArrivesData>): LineArrivals {
   const raw = json.data?.[0]?.Arrive || []
   const byLine: LineArrivals = {}
   for (const a of raw) {
@@ -173,6 +173,10 @@ function toLineArrivals(json: EmtEnvelope<EmtArrivesData>): LineArrivals {
       dest: typeof a.destination === 'string' ? a.destination : '',
       pos: validPoint(a.geometry?.coordinates),
     }
+    const posType = a.positionTypeBus
+    if (typeof posType === 'string' || typeof posType === 'number') arrival.posType = String(posType).trim()
+    const head = String(a.isHead ?? '').toLowerCase()
+    if (head === 'true' || head === 'false') arrival.isHead = head === 'true'
     ;(byLine[String(a.line)] ||= []).push(arrival)
   }
   for (const k of Object.keys(byLine)) {
