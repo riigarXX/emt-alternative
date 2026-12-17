@@ -48,7 +48,7 @@
 <main>
   <a class="back" href="/">‹ Bus Madrid</a>
   <h1>Política de privacidad</h1>
-  <p class="updated">Última actualización: 14 de diciembre de 2026</p>
+  <p class="updated">Última actualización: 17 de diciembre de 2026</p>
 
   <section>
     <h2>Resumen</h2>
@@ -72,7 +72,13 @@
 
   <section>
     <h2>Ubicación</h2>
-    <p>Si das permiso, la app usa tu ubicación para mostrarte las paradas cercanas. Ese cálculo se hace en tu dispositivo: tu ubicación no se envía ni se guarda en ningún servidor.</p>
+    <p>Si das permiso, la app usa tu ubicación para mostrarte las paradas cercanas y, en «Cómo llegar», como punto de origen. Esos cálculos se hacen en tu dispositivo: tu ubicación no se envía ni se guarda en ningún servidor.</p>
+  </section>
+
+  <section>
+    <h2>Cómo llegar</h2>
+    <p>Las rutas se calculan en tu dispositivo con los recorridos y los tiempos de la EMT. Cuando escribes una dirección o un lugar, el texto se consulta a CartoCiudad, el servicio público de direcciones del Instituto Geográfico Nacional (IGN), a través de nuestro servidor: CartoCiudad recibe solo el texto buscado, no tu dirección IP ni ningún otro dato tuyo.</p>
+    <p>Los últimos destinos que eliges se guardan solo en tu dispositivo (almacenamiento local del navegador), no se envían a ningún servidor y se pierden si borras los datos del navegador.</p>
   </section>
 
   <section>
@@ -80,6 +86,7 @@
     <ul>
       <li><strong>EMT de Madrid (MobilityLabs)</strong>: consultamos los tiempos de llegada y recorridos a través de nuestro servidor; solo se envía el número de parada o de línea.</li>
       <li><strong>Vercel</strong>: aloja la app. Como cualquier servidor web, puede registrar datos técnicos de las peticiones (dirección IP, navegador) durante un tiempo limitado.</li>
+      <li><strong>CartoCiudad (IGN)</strong>: busca las direcciones que escribes en «Cómo llegar». La consulta pasa por nuestro servidor y solo se envía el texto escrito.</li>
       <li><strong>OpenStreetMap</strong>: proporciona las imágenes del mapa, que tu navegador descarga directamente de sus servidores.</li>
       <li><strong>Google</strong>: gestiona el inicio de sesión si eliges usarlo.</li>
     </ul>

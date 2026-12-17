@@ -7,7 +7,7 @@ export interface Launch {
   stop?: string
 }
 
-const TABS: readonly Tab[] = ['favs', 'search', 'map']
+const TABS: readonly Tab[] = ['favs', 'search', 'map', 'go']
 const PARAMS = ['tab', 'stop']
 
 export function readLaunch(): Launch {

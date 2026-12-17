@@ -20,6 +20,7 @@
   "shortcuts": [
     { "name": "Cercanas", "short_name": "Cercanas", "description": "Paradas cerca de ti", "url": "/?tab=map", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Buscar", "short_name": "Buscar", "description": "Buscar una parada", "url": "/?tab=search", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Cómo llegar", "short_name": "Ir", "description": "Rutas en autobús EMT de un sitio a otro", "url": "/?tab=go", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Favoritos", "short_name": "Favoritos", "description": "Tus paradas guardadas", "url": "/?tab=favs", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

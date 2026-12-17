@@ -129,7 +129,7 @@ export interface RouteInfo {
   busIdx: number
 }
 
-export type Tab = 'favs' | 'search' | 'map'
+export type Tab = 'favs' | 'search' | 'map' | 'go'
 
 export interface RouteParams {
   stop: Stop

@@ -120,6 +120,14 @@ El tajo rojo y blanco del `body` solo ocupa la altura de la barra de navegación
 
 Capa fija (`z-index` 30, por encima de `.sheet-bg`, que se oculta con `.is-covered`) de tinta con trama y márgenes seguros. El reloj (`.countdown-clock`) es una placa de papel recortado con sombra dura roja y cifras tabulares en Anton. Su tamaño sale de `--clock-fs` (34vw, limitado por 44dvh en horizontal y por 300 px en escritorio), de modo que «45:00» cabe en 320 px. Los estados son los mismos que los de la ETA: pronto, ahora, sin dato y antiguo. La distancia va suelta sobre la tinta en `--label-2`, con el tajo rojo de `.hint-c`.
 
+### Planificador «Cómo llegar» (pestaña Ir)
+
+- **Campo con sugerencias** (`.place-field`): rótulo pequeño de formulario con tajo rojo y la caja de `.searchbox`. Las sugerencias (`.place-options`) son papel recto con contorno de tinta y sombra dura roja, en posición absoluta (`z-index` 6, bajo la barra de navegación). La opción activa es una placa de tinta con franja roja; los tipos (`kind-*`) solo tiñen el icono. La atribución, el «sin resultados» y el error van en el flujo bajo el campo, y la lista se abre debajo de ellos, así nunca los tapa. En táctil, mientras hay un campo abierto, la barra de pestañas y el aviso fijo se ocultan para no tapar la lista con el teclado abierto.
+- **Fases del cálculo** (`.trip-phases`): casilla hueca (pendiente), roja con latido (en curso) o marca de verificación (hecha).
+- **Tarjeta de itinerario** (`.trip-card`): papel recortado como `.card`, con golpe escalonado. El resumen es un botón con las placas pequeñas encadenadas por chevrons y el total en Anton. «En vivo» es una placa de tinta con el punto que late; «Estimado», un contorno discontinuo gris.
+- **Tramos** (`.trip-steps`): carril vertical a la izquierda. A pie, punteado fino de tinta con el icono en un cuadro de papel; en bus, el trazo de la clase de línea (rojo, tinta o tinta discontinua) con un rombo de subida; el destino es el rombo de tinta con anillo rojo. Cada tramo en bus es una fila-botón de papel con contorno y sombra dura que se hunde.
+- El mapa del itinerario usa el marco de los mapas, pero con filo y sombra de tinta porque va sobre papel.
+
 ### Rótulo de sección
 
 `.recents-head h2`, `.section-title` y `.schedules-section h2` usan Anton en mayúsculas con un tajo rojo inclinado delante (`::before`).
@@ -154,7 +162,7 @@ Todo se anima con `transform`, `opacity` o `clip-path`, nunca propiedades de lay
 | Animación | Dónde | Qué hace | Con `prefers-reduced-motion` |
 | --- | --- | --- | --- |
 | Entrada de pantalla | `.hero`, `main` (`screen-in`) y `.navbar::after` (`sweep`) | Un tajo rojo, blanco y de tinta cruza la pantalla en 280 ms mientras el contenido se revela con un recorte inclinado. Solo al montar la pantalla: pestaña, parada, línea o volver atrás. | Fundido de 120 ms; sin tajo |
-| Golpe escalonado | `.card`, `.recents .result`, `.near-bar ~ .result/.bike-row`, `.alert-picker`, `.peek` (`rise`) | Entra desplazado y girado y se asienta con un pequeño rebote. Las seis primeras se escalonan de 35 en 35 ms y el resto entra sin retraso. Los resultados de búsqueda no se animan (cambian con cada tecla). | Nada |
+| Golpe escalonado | `.card`, `.trip-card`, `.recents .result`, `.near-bar ~ .result/.bike-row`, `.alert-picker`, `.peek` (`rise`) | Entra desplazado y girado y se asienta con un pequeño rebote. Las seis primeras se escalonan de 35 en 35 ms y el resto entra sin retraso. Los resultados de búsqueda no se animan (cambian con cada tecla). | Nada |
 | Pulsación | `.primary`, `.retry`, `.icon-btn`, `.del`, `.star`, controles del mapa | La pieza se hunde 2–3 px sobre su sombra dura, que se encoge. Los segmentados bajan 1 px. | Sin transición (cambio instantáneo) |
 | Golpe del minuto | `.eta b` (`eta-tick`) | El `<b>` lleva `key` con su valor: al cambiar el número se remonta y cae con un golpe de 220 ms | Nada |
 | Pasa a «Ahora» | `.eta.now b` (`now-hit`) | Una sola sacudida con destello (anillo blanco y rojo) de 480 ms. Luego solo parpadea el cuadrado. | Nada |

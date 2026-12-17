@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccountSheet } from './components/AccountSheet'
 import { Favorites, type FavPatch } from './components/Favorites'
+import { Go, type TripMemory, type TripRequest } from './components/Go'
 import { Icon, I } from './components/Icon'
 import { Nearby, type NearbyMode } from './components/Nearby'
 import { Countdown } from './components/Countdown'
@@ -42,6 +43,8 @@ export default function App() {
   const toastTimer = useRef<ReturnType<typeof setTimeout>>()
   const [mapMode, setMapMode] = useState<NearbyMode>('map')
   const mapMemory = useRef<MapMemory>({}).current
+  const tripMemory = useRef<TripMemory>({ origin: { kind: 'me' }, dest: null }).current
+  const [tripRequest, setTripRequest] = useState<TripRequest | null>(null)
   const geo = useGeolocation()
   const nav = useBackStack((stack) => { if (stack.length) setTab(stack[0].tab) })
   const auth = useAuth()
@@ -258,7 +261,13 @@ export default function App() {
     else if (res === 'failed') showToast({ msg: 'No se pudo compartir el enlace' })
   }
 
-  const tools: StopTools = { alert, setAlert: setAlertFor, cancelAlert, schedules, share }
+  // "Cómo llegar aquí": la parada pasa a ser el destino de la pestaña Ir
+  const directions = (stop: Stop) => {
+    goTab('go')
+    setTripRequest((r) => ({ stop, n: (r?.n ?? 0) + 1 }))
+  }
+
+  const tools: StopTools = { alert, setAlert: setAlertFor, cancelAlert, schedules, share, directions }
 
   return (
     <div className="app">
@@ -317,6 +326,20 @@ export default function App() {
           tools={tools}
         />
       )}
+      {tab === 'go' && (
+        <Go
+          open={openStop}
+          onOpenStop={pushStop}
+          onBack={nav.back}
+          geo={geo}
+          memory={tripMemory}
+          request={tripRequest}
+          isFav={isFav}
+          toggleFav={toggleFav}
+          onOpenRoute={pushRoute}
+          tools={tools}
+        />
+      )}
 
       {alert && (
         <div className="alert-banner">
@@ -352,6 +375,10 @@ export default function App() {
         <button className={tab === 'map' ? 'on' : ''} onClick={() => goTab('map')}>
           <Icon d={I.map} size={22} />
           <span>Mapa</span>
+        </button>
+        <button className={tab === 'go' ? 'on' : ''} onClick={() => goTab('go')}>
+          <Icon d={I.route} size={22} />
+          <span>Ir</span>
         </button>
       </nav>
 

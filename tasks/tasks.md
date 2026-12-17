@@ -13,7 +13,7 @@ Pensado para leerse igual de bien por una persona que por un agente.
 
 ## 📖 Cómo leer este archivo
 
-Hay **4 tareas activas** repartidas en **2 categorías**: 🟡 4 pendientes.
+Hay **2 tareas activas** repartidas en **2 categorías**: 🟡 2 pendientes.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -22,8 +22,8 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 2 | Funcionalidad nueva que el producto todavía no tiene. |
-| 🚀 **Mejoras** <br>`mejora` | 2 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| ✨ **Features** <br>`feature` | 1 | Funcionalidad nueva que el producto todavía no tiene. |
+| 🚀 **Mejoras** <br>`mejora` | 1 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
 | 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
@@ -59,23 +59,21 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **2** tareas · 🟡 2 pendientes
+> **1** tarea · 🟡 1 pendiente
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | f1581306-8c6b-4413-b2bf-4a042745c5e2 | Ocupación y accesibilidad del bus | Mostrar ocupación/PMR si la API de llegadas lo devuelve. Agentes implicados: implementador, estilista. | implementador | 2 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
-| c4e62de0-822f-487f-8f01-f3fd876f9637 | Planificador de A a B | Búsqueda por dirección/lugar y cálculo de ruta. Agentes implicados: implementador, estilista. | implementador | 2 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras
 
 > Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez.
 >
-> **2** tareas · 🟡 2 pendientes
+> **1** tarea · 🟡 1 pendiente
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 83cc3bad-9876-4ca3-a782-b769dc3c8cd6 | Métricas y registro de errores respetuosos con la privacidad | Añadir métricas y registro de errores respetuosos con la privacidad y actualizar public/privacidad.html. Agentes implicados: implementador. | implementador | 1 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
-| 51ce1215-0a51-4615-b3b6-d8d6605f0f25 | Mapa en vivo: bus 3D y estética de cómic (seguimiento) | Revisar en dispositivo real la orientación y legibilidad del bus 3D, la legibilidad de las teselas en Cercanas (claro/oscuro) y el rendimiento; ajustar el umbral GPS_AGREE_M si sale casi siempre 'Posición estimada'. | implementador | 1 | 🟡 pendiente |  | 2026-12-16 | 2026-12-16 |
 
 <!-- task-manager:end -->

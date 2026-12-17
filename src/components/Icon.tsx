@@ -41,4 +41,9 @@ export const I = {
   // esquinas hacia fuera / hacia dentro: ocupar toda la pantalla del dispositivo o salir
   fullscreen: 'M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5',
   fullscreenExit: 'M3 8h5V3M16 3v5h5M21 16h-5v5M8 21v-5H3',
+  // dos puntos unidos por un camino en S: cómo llegar
+  route: 'M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16',
+  // flechas arriba y abajo: intercambiar origen y destino
+  swap: 'M7 20V4M3 8l4-4 4 4M17 4v16M21 16l-4 4-4-4',
+  walk: 'M13 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM10 22l2-7 3 3v4M8 12l1.5-4.5L13 7l3 4 3 1M12 15l1.5-7',
 } as const

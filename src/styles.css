@@ -152,7 +152,7 @@
 
 /* ---------- contexto papel: tarjetas blancas con tinta negra ---------- */
 .paper, .card, .result, .bike-row, .alert-picker, .geo-note, .err, .cloud-nudge, .install-card, .schedule-list, .route,
-.sheet-eta, .account-user, .account-sync, .account-pending, .account-signout, .peek, .countdown-clock {
+.sheet-eta, .account-user, .account-sync, .account-pending, .account-signout, .peek, .countdown-clock, .place-options, .trip-card {
   color-scheme: light;
   --surface: var(--paper);
   --elevated: var(--paper);
@@ -326,11 +326,11 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
   animation: rise var(--t-med) var(--ease) backwards;
 }
 /* aparición escalonada «golpe»: las seis primeras con retraso creciente, el resto sin retraso */
-:is(.card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(2) { animation-delay: 35ms; }
-:is(.card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(3) { animation-delay: 70ms; }
-:is(.card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(4) { animation-delay: 105ms; }
-:is(.card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(5) { animation-delay: 140ms; }
-:is(.card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(6) { animation-delay: 175ms; }
+:is(.card, .trip-card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(2) { animation-delay: 35ms; }
+:is(.card, .trip-card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(3) { animation-delay: 70ms; }
+:is(.card, .trip-card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(4) { animation-delay: 105ms; }
+:is(.card, .trip-card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(5) { animation-delay: 140ms; }
+:is(.card, .trip-card, .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row):nth-child(6) { animation-delay: 175ms; }
 .recents .result, .near-bar ~ .result, .near-bar ~ .bike-row { animation: rise var(--t-med) var(--ease) backwards; }
 @keyframes rise {
   from { opacity: 0; transform: translate(-10px, 10px) rotate(-1.2deg) scale(1.02); }
@@ -454,11 +454,11 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
 .muted { color: var(--muted); font-size: var(--fs-md); }
 .pad { padding: var(--s1) var(--s4) var(--s4); }
 /* nota suelta sobre tinta: texto claro con un tajo rojo delante (nunca sobre el corte decorativo del fondo) */
-.hint-c {
+.hint-c, .place-empty {
   display: flex; align-items: baseline; gap: var(--s2); margin: var(--s5) 2px var(--s3);
   color: var(--label-2); font-size: var(--fs-sm); font-weight: 600; line-height: 1.4;
 }
-.hint-c::before { content: ''; flex: none; width: 10px; height: 10px; background: var(--red); transform: skewX(var(--skew-strong)); }
+.hint-c::before, .place-empty::before { content: ''; flex: none; width: 10px; height: 10px; background: var(--red); transform: skewX(var(--skew-strong)); }
 .hint-c.dark { margin: var(--s3) 2px 0; color: var(--muted); }
 /* error: papel con franja roja a la izquierda y sombra dura */
 .err {
@@ -671,6 +671,13 @@ main { padding: var(--s1) var(--s4) calc(var(--dock) + var(--s6)); }
   position: absolute; top: 3px; left: calc(50% + 8px); min-width: 20px; height: 18px; padding: 0 5px;
   background: var(--badge); color: var(--on-badge); box-shadow: 0 0 0 2px var(--ink); transform: skewX(var(--skew));
   font-family: var(--font-display); font-size: 13px; line-height: 18px; font-weight: 400; text-align: center; font-variant-numeric: tabular-nums;
+}
+.tabs button > span { white-space: nowrap; }
+/* cuatro pestañas en 320px: «Favoritos» cabe en su placa con un cuerpo y un tracking algo menores */
+@media (max-width: 359px) {
+  .tabs { padding: 5px 4px; }
+  .tabs button { font-size: 12px; letter-spacing: .03em; }
+  .tabs button::before { inset: 0 3px; }
 }
 
 /* ---------- aviso flotante: bocadillo de tinta con contorno blanco ---------- */
@@ -1512,3 +1519,202 @@ ol.route.line-route { margin-bottom: var(--s6); }
 .account-cancel::before { content: ''; position: absolute; top: 0; left: var(--s4); right: var(--s4); border-top: var(--stroke-thin) solid var(--separator); }
 .account-cancel:active { background: var(--row-press); }
 .account-cancel:focus-visible { outline-offset: -3px; }
+
+/* ---------- pestaña Ir: planificador de A a B ---------- */
+/* formulario: origen y destino apilados, el intercambio a la derecha entre ambos y la acción a todo el ancho */
+.trip-form {
+  display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: var(--s2); row-gap: var(--s3);
+  margin-top: var(--s4);
+}
+.trip-form > .place-field { grid-column: 1; }
+.trip-form > .place-field:first-child { grid-row: 1; }
+.trip-form > .place-field:not(:first-child) { grid-row: 2; }
+.trip-swap { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.trip-swap:disabled { --btn-plate: var(--paper-2); --btn-edge: #8a8a8a; --btn-shadow: transparent; color: #555555; }
+.trip-swap:disabled:active::before { transform: skewX(var(--skew)); }
+.primary.trip-go { grid-column: 1 / -1; width: 100%; margin-top: var(--s2); }
+.primary.trip-go:disabled { opacity: 1; background: var(--paper-2); color: #555555; box-shadow: inset 0 0 0 var(--stroke) #8a8a8a; }
+.primary.trip-go:disabled:active { transform: skewX(var(--skew)); }
+
+/* campo con autocompletado: rótulo de formulario y la caja del buscador; abierto, queda por encima de lo que sigue */
+.place-field { position: relative; min-width: 0; }
+.place-field.open { z-index: 6; }
+.place-field-label {
+  display: flex; align-items: center; gap: 6px; margin: 0 2px 6px;
+  color: var(--label-2); font-size: var(--fs-sm); font-weight: 800; line-height: 18px; letter-spacing: .06em; text-transform: uppercase;
+}
+.place-field-label::before { content: ''; flex: none; width: 9px; height: 9px; background: var(--red); transform: skewX(var(--skew-strong)); }
+.searchbox.place-field-box { margin-top: 0; }
+/* sugerencias: lista de papel recto con contorno y sombra dura; el borde queda fuera del área que se desplaza */
+.place-options {
+  position: absolute; top: 100%; left: 0; right: 0; margin: 6px 0 0; padding: 0; list-style: none;
+  max-height: min(360px, 52dvh); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--paper); border: var(--stroke) solid var(--ink); box-shadow: var(--sh-md) var(--red);
+}
+.place-options:empty { display: none; }
+.place-option {
+  position: relative; display: flex; align-items: center; gap: var(--s2); min-height: 52px; padding: 6px var(--s3) 6px 6px;
+  color: var(--label); cursor: pointer; transition: background-color var(--t-fast);
+}
+.place-option + .place-option::before { content: ''; position: absolute; top: 0; left: 42px; right: 0; border-top: var(--stroke-thin) solid var(--separator); }
+.place-option > svg { flex: none; width: 28px; height: 28px; padding: 6px; color: var(--label); }
+.place-option.kind-me > svg, .place-option.kind-place > svg { color: var(--accent-text); }
+.place-option.kind-recent > svg { color: var(--muted); }
+.place-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.place-option-text strong { font-size: var(--fs-md); font-weight: 800; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.place-option-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.place-option:active { background: var(--row-press); }
+/* activa (teclado): placa de tinta con texto blanco y franja roja, el filete de la fila siguiente desaparece */
+.place-option:is(.active, [aria-selected="true"]) { background: var(--ink); color: #ffffff; box-shadow: inset 5px 0 0 var(--red); }
+.place-option:is(.active, [aria-selected="true"]) > svg { color: #ffffff; }
+.place-option:is(.active, [aria-selected="true"]) small { color: #e4e4e4; }
+.place-option:is(.active, [aria-selected="true"])::before, .place-option:is(.active, [aria-selected="true"]) + .place-option::before { display: none; }
+@media (hover: hover) {
+  .place-option:not(.active, [aria-selected="true"]):hover { background: var(--row-hover); }
+}
+/* notas bajo el campo (sobre tinta): van en el flujo y la lista se abre debajo, así nunca las tapa */
+.place-empty { margin: var(--s2) 2px 0; }
+.place-attrib { margin: 6px 2px 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; }
+.err.place-error { margin: var(--s2) 0 0; font-size: var(--fs-sm); }
+/* en táctil, mientras se escribe en un campo (teclado abierto) la barra de pestañas y el aviso se apartan para no tapar las sugerencias */
+@media (pointer: coarse) {
+  .app:has(.place-field.open) :is(.tabs, .alert-banner) { visibility: hidden; }
+}
+
+/* progreso del cálculo: fases con casilla (pendiente hueca, en curso roja con latido, hecha con marca) */
+.trip-progress { display: flex; flex-direction: column; gap: var(--s4); margin: var(--s4) 0 var(--s6); }
+.trip-progress .skeleton.tall { height: 160px; }
+.trip-phases { display: flex; flex-direction: column; gap: var(--s2); margin: 0; padding: 0 2px; list-style: none; }
+.trip-phases li {
+  display: flex; align-items: center; gap: var(--s2); min-height: 22px;
+  color: var(--muted); font-size: var(--fs-sm); font-weight: 600; line-height: 1.35;
+}
+.trip-phases li::before {
+  content: ''; flex: none; width: 12px; height: 12px; transform: skewX(var(--skew-strong));
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.trip-phases li.on { color: var(--label); font-weight: 800; }
+.trip-phases li.on::before { background: var(--red); box-shadow: none; animation: breathe 1s ease-in-out infinite; }
+.trip-phases li.done::before { width: 6px; height: 11px; margin: 0 3px 2px; box-shadow: none; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+
+.trip-count { margin: var(--s4) 2px var(--s4); font-variant-numeric: tabular-nums; }
+.trip-note { margin-top: 0; }
+.trip-none::before, .trip-walk-only::before { content: ''; width: 34px; height: 8px; margin-bottom: var(--s4); background: var(--red); transform: skewX(var(--skew-strong)); }
+.trip-none p, .trip-walk-only p { margin-bottom: 0; color: var(--label-2); }
+
+/* tarjeta de itinerario: papel recortado con sombra dura roja, entra con el golpe escalonado */
+.trip-card {
+  position: relative; margin-bottom: var(--s6);
+  background: linear-gradient(225deg, transparent var(--cut), var(--paper) calc(var(--cut) + .5px));
+  box-shadow: var(--sh-lg) var(--red);
+  animation: rise var(--t-med) var(--ease) backwards;
+}
+/* resumen: líneas y total arriba; datos y estado en vivo debajo */
+.trip-summary {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lines total" "meta live";
+  align-items: center; gap: var(--s2) var(--s3); padding: 14px var(--s4) var(--s4);
+  color: var(--label); text-align: left; transition: background-color var(--t-fast);
+}
+/* el fondo de la pulsación respeta la esquina recortada de la tarjeta */
+.trip-summary:active { background: linear-gradient(225deg, transparent var(--cut), var(--row-press) calc(var(--cut) + .5px)); }
+.trip-summary:focus-visible { outline-offset: -3px; }
+@media (hover: hover) {
+  .trip-summary:hover { background: linear-gradient(225deg, transparent var(--cut), var(--row-hover) calc(var(--cut) + .5px)); }
+}
+.trip-lines { grid-area: lines; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) 2px; min-width: 0; padding-left: 2px; }
+.trip-line { display: inline-flex; align-items: center; gap: 2px; }
+.trip-line svg { flex: none; color: var(--muted); }
+.trip-total {
+  grid-area: total; justify-self: end; display: flex; align-items: baseline; gap: 4px;
+  color: var(--label); font-size: var(--fs-xs); font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+}
+.trip-total b {
+  font-family: var(--font-num); font-size: var(--fs-eta); font-weight: 400; line-height: .95; letter-spacing: .01em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.trip-meta {
+  grid-area: meta; display: flex; flex-wrap: wrap; min-width: 0;
+  color: var(--label-2); font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.trip-meta span { white-space: nowrap; }
+.trip-meta span + span::before { content: '·'; margin: 0 6px; color: var(--muted); font-weight: 800; }
+/* en vivo: placa de tinta con el punto que late; estimado: contorno discontinuo y gris */
+.trip-live {
+  grid-area: live; justify-self: end; align-self: start;
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; transform: skewX(var(--skew));
+  color: var(--muted); box-shadow: inset 0 0 0 1.5px currentColor;
+  font-size: var(--fs-xs); font-weight: 800; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.trip-live:not(.on) { padding: 1px 7px; box-shadow: none; border: 1.5px dashed currentColor; }
+.trip-live.on { background: var(--ink); color: #ffffff; box-shadow: none; }
+.trip-live.on .dot { background: #ffffff; animation: ping 2s var(--ease) infinite; }
+
+/* detalle: línea vertical de tramos (a pie, discontinua de tinta; en bus, el trazo de su clase) */
+.trip-detail { position: relative; padding: 0 var(--s4); }
+.trip-detail::before { content: ''; position: absolute; top: 0; left: var(--s4); right: var(--s4); border-top: var(--stroke) solid var(--separator); }
+.trip-steps { margin: 0; padding: var(--s2) 0 var(--s3); list-style: none; }
+.trip-step {
+  --rail: var(--kind-day);
+  position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: var(--s3); align-items: start;
+  padding: var(--s2) 0; font-size: var(--fs-md); font-weight: 600; line-height: 1.35;
+}
+.trip-step::before { content: ''; position: absolute; top: 0; bottom: 0; left: 13px; width: 6px; background: var(--rail); }
+.trip-step:first-child::before { top: var(--s4); }
+.trip-step.bus:has(.chip.night) { --rail: var(--kind-night); }
+.trip-step.bus:has(.chip.special) { --rail: var(--kind-special); }
+.trip-step.bus:has(.chip.special)::before { background: repeating-linear-gradient(to bottom, var(--rail) 0 8px, transparent 8px 13px); }
+/* a pie: punteado fino de tinta (distinto del discontinuo largo de las líneas especiales) */
+.trip-step.walk::before, .trip-step.walk + .trip-step.end::before {
+  left: 14px; width: 4px; background: repeating-linear-gradient(to bottom, var(--ink) 0 4px, transparent 4px 8px);
+}
+.trip-step > svg { position: relative; z-index: 1; width: 32px; height: 32px; padding: 7px; }
+.trip-step.walk > svg { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.trip-step > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 6px; overflow-wrap: anywhere; }
+.trip-step small { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+/* subida: rombo de papel con el anillo de la clase de línea, como las paradas del recorrido */
+.trip-step.bus::after {
+  content: ''; position: absolute; z-index: 1; top: 27px; left: 5px; width: 22px; height: 22px;
+  background: var(--paper); box-shadow: inset 0 0 0 4px var(--rail); transform: rotate(45deg) scale(.78);
+}
+/* destino: rombo de tinta con filo blanco y anillo rojo, con el pin encima */
+.trip-step.end { font-weight: 800; }
+.trip-step.end::before { bottom: auto; height: var(--s4); }
+.trip-step.bus:has(.chip.night) + .trip-step.end { --rail: var(--kind-night); }
+.trip-step.bus + .trip-step.end::before { background: var(--rail); }
+.trip-step.end::after {
+  content: ''; position: absolute; z-index: 1; top: calc(var(--s2) + 1px); left: 1px; width: 30px; height: 30px;
+  background: var(--ink); box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--ink), 0 0 0 3px var(--red); transform: rotate(45deg) scale(.86);
+}
+.trip-step.end > svg { z-index: 2; padding: 8px; color: #ffffff; }
+/* tramo en bus: fila-botón de papel con contorno y sombra dura que se hunde; abre la parada de subida */
+.trip-step-open {
+  grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s2); row-gap: 4px; align-items: center;
+  margin: 2px 0 var(--s1); padding: 10px var(--s2) 10px var(--s3);
+  background: var(--paper); color: var(--label-2); box-shadow: inset 0 0 0 var(--stroke-thin) var(--ink), var(--sh-sm) var(--ink);
+  font-size: var(--fs-sm); font-weight: 500; line-height: 1.35; text-align: left;
+  transition: transform var(--t-press) var(--snap), box-shadow var(--t-press) var(--ease), background-color var(--t-fast);
+}
+.trip-step-open > :not(svg) { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.trip-step-open > svg { grid-column: 2; grid-row: 1 / span 5; color: var(--muted); }
+.trip-step-open b { color: var(--label); font-weight: 800; }
+.trip-step-open small { font-size: var(--fs-xs); }
+.trip-step-open:active { transform: translate(2px, 2px); box-shadow: inset 0 0 0 var(--stroke-thin) var(--ink), 1px 1px 0 var(--ink); background: var(--row-press); }
+.trip-step-open:focus-visible { outline-offset: 2px; }
+@media (hover: hover) {
+  .trip-step-open:hover { background: var(--row-hover); }
+}
+.trip-step-head { display: flex; align-items: center; gap: var(--s3); margin-bottom: 2px; padding-left: 3px; }
+.trip-step-head > span { min-width: 0; color: var(--label); font-size: var(--fs-md); font-weight: 800; line-height: 1.25; }
+.trip-wait { font-weight: 700; }
+.trip-wait.live { color: var(--accent-text); }
+.trip-wait.estimated { color: var(--muted); }
+
+/* mapa del itinerario: el marco de los mapas, en tinta por ir sobre papel */
+.trip-map-toggle { display: flex; align-items: center; gap: var(--s2); width: calc(100% + 2 * var(--s4)); margin: 0 calc(-1 * var(--s4)); }
+.trip-map-toggle svg { flex: none; }
+.live-map-wrap.trip-map-wrap { --map-h: 280px; margin: var(--s1) 0 var(--s5); }
+.trip-map-wrap .live-map { border: var(--stroke) solid var(--ink); box-shadow: var(--sh-sm) var(--hard); }
+
+/* «Cómo llegar aquí»: secundario a todo el ancho bajo la tarjeta de la parada */
+.first-steps-alt.stop-directions { width: 100%; margin: calc(-1 * var(--s2)) 0 var(--s6); }
+.stop-directions svg { flex: none; }

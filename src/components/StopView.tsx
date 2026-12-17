@@ -23,6 +23,7 @@ export interface StopTools {
   cancelAlert: () => void
   schedules: ScheduleTools
   share: (stop: Stop) => void
+  directions?: (stop: Stop) => void // abre la pestaña Ir con la parada como destino
 }
 
 export interface StopViewProps {
@@ -80,6 +81,11 @@ export function StopView({ stop, fav, onToggleFav, onBack, onOpenRoute, tools }:
       <main>
         {picking && <AlertPicker stop={stop} live={data[stop.id]?.lines} tools={tools} onClose={() => setPicking(false)} />}
         <StopCard stop={stop} state={data[stop.id]} now={now} onOpenRoute={onOpenRoute} />
+        {tools.directions && (
+          <button type="button" className="first-steps-alt stop-directions" onClick={() => { buzz(); tools.directions?.(stop) }}>
+            <Icon d={I.route} size={18} /> Cómo llegar aquí
+          </button>
+        )}
       </main>
     </>
   )

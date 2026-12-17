@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **14 tareas finalizadas** repartidas en **2 categorías**: ✅ 14 finalizadas.
+Hay **16 tareas finalizadas** repartidas en **2 categorías**: ✅ 16 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -21,8 +21,8 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | — | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 8 | Funcionalidad nueva que el producto todavía no tiene. |
-| 🚀 **Mejoras** <br>`mejora` | 6 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
+| ✨ **Features** <br>`feature` | 9 | Funcionalidad nueva que el producto todavía no tiene. |
+| 🚀 **Mejoras** <br>`mejora` | 7 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
 | 🏗️ **Arquitectura y fundaciones** <br>`arquitectura` | — | Estructura del proyecto, contratos de dominio, módulos base y decisiones estructurales ya tomadas. |
@@ -59,7 +59,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **8** tareas · ✅ 8 finalizadas
+> **9** tareas · ✅ 9 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -71,13 +71,14 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | 22c6923b-9c6d-445b-9fc5-5b55d2e72996 | Avisos recurrentes | Avisos de llegada programados (p. ej. laborables a las 8:10) además del aviso único actual (que caduca a 60 min); afecta a Supabase (push_alerts, cron, Edge Function push-alerts). Agentes implicados: implementador, estilista. Requiere ejecutar supabase/migrations/0005_push_schedules.sql y redesplegar la Edge Function push-alerts (ver README). | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | ca1c9e10-407a-417d-bc08-c3a751bd8ba4 | Onboarding e invitación a instalar | Primera vez sin favoritos: proponer paradas cercanas y guía para instalar la PWA (beforeinstallprompt en Android, instrucciones en iOS, necesario para push). Agentes implicados: implementador, estilista. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | a327e133-9a02-4db2-8378-5b4c7a704eae | BiciMAD y otros transportes en Cercanas | Mostrar BiciMAD y otros transportes en la pestaña Cercanas. Agentes implicados: implementador, estilista. Solo BiciMAD (GET /v1/transport/bicimad/stations/ vía proxy, caché 60 s). Pendiente verificar en producción que el endpoint sigue activo y los nombres de campos. Metro/Cercanías no incluidos. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
+| c4e62de0-822f-487f-8f01-f3fd876f9637 | Planificador de A a B | Búsqueda por dirección/lugar y cálculo de ruta. Agentes implicados: implementador, estilista. Pestaña Ir: rutas propias solo bus EMT (directas y 1 transbordo, esperas en vivo), direcciones con CartoCiudad vía /api/geo, mapa del itinerario y 'Cómo llegar aquí'. Pendiente validar tiempos con datos reales. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-17 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras
 
 > Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez.
 >
-> **6** tareas · ✅ 6 finalizadas
+> **7** tareas · ✅ 7 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -87,5 +88,6 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | 1a6e930b-438d-4c14-8a85-a28f6e55f133 | Icono maskable propio | Crear public/icon-maskable-512.png (y 192) con margen de zona segura del 80 % y usarlo como purpose maskable en el manifest; añadir apple-touch-icon de 180×180. | estilista | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | ccb21920-42a2-4fe5-924a-85111604e1df | Rediseño completo con estética de cómic | Nueva identidad visual original inspirada en Persona 5 en toda la app: tokens, tipografía Anton (OFL), componentes, pantallas, páginas estáticas, animaciones con reduced-motion, icono y manifest. Guía en docs/diseno.md. | estilista | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | b2c77c23-b8b7-4031-a448-76fd60b58258 | Animación suave del bus en el mapa y cuenta atrás a pantalla completa | Animar suavemente el movimiento del bus en el mapa y añadir una cuenta atrás a pantalla completa. Agentes implicados: estilista, implementador. Bus animado al ritmo de la cuenta atrás (busPosition/bus 3D) y cuenta atrás m:ss a pantalla completa con Wake Lock, vibración y anuncios por minuto. | estilista | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-17 |
+| 51ce1215-0a51-4615-b3b6-d8d6605f0f25 | Mapa en vivo: bus 3D y estética de cómic (seguimiento) | Revisar en dispositivo real la orientación y legibilidad del bus 3D, la legibilidad de las teselas en Cercanas (claro/oscuro) y el rendimiento; ajustar el umbral GPS_AGREE_M si sale casi siempre 'Posición estimada'. Revisado por el usuario en móvil: se ve bien. | implementador | 1 | ✅ finalizada |  | 2026-12-16 | 2026-12-17 |
 
 <!-- task-manager:end -->
