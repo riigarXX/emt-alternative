@@ -37,9 +37,10 @@ interface RouteSheetProps extends RouteParams {
   onClose: () => void
   onCountdown: (p: RouteParams) => void // abre la cuenta atrás a pantalla completa de este bus
   covered?: boolean // la cuenta atrás está encima: deja de pedir tiempos mientras tanto
+  flatBus?: boolean // ajuste de la cuenta: bus plano en vez de 3D
 }
 
-export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, covered = false }: RouteSheetProps) {
+export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, covered = false, flatBus = false }: RouteSheetProps) {
   const [route, setRoute] = useState<RouteInfo | null>(null)
   const [err, setErr] = useState('')
   const [dy, setDy] = useState(0)
@@ -177,7 +178,7 @@ export function RouteSheet({ stop, line, bus, dest, t, onClose, onCountdown, cov
             <div className="live-map-wrap">
               <MapBoundary>
                 <Suspense fallback={<div className="skeleton tall map-loading" />}>
-                  <LiveBusMap route={r} from={from} to={to} line={line} bus={busOnMap} note={mapNote} uncertain={!reliable} />
+                  <LiveBusMap route={r} from={from} to={to} line={line} bus={busOnMap} note={mapNote} uncertain={!reliable} flat={flatBus} />
                 </Suspense>
               </MapBoundary>
             </div>

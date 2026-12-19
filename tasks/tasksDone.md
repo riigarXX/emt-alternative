@@ -12,7 +12,7 @@ conservando su categoría para poder mirar atrás por tipo de trabajo.
 
 ## 📖 Cómo leer este archivo
 
-Hay **18 tareas finalizadas** repartidas en **3 categorías**: ✅ 18 finalizadas.
+Hay **19 tareas finalizadas** repartidas en **3 categorías**: ✅ 19 finalizadas.
 
 Cada categoría tiene su propia sección con título, descripción y tabla. La categoría de una tarea es la sección en la que vive, no una columna.
 
@@ -21,7 +21,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | Categoría | Tareas | Qué entra aquí |
 |---|---|---|
 | 🐛 **Bugs** <br>`bug` | 1 | Algo que ya existe y no funciona como debería. Corregir comportamiento incorrecto. |
-| ✨ **Features** <br>`feature` | 10 | Funcionalidad nueva que el producto todavía no tiene. |
+| ✨ **Features** <br>`feature` | 11 | Funcionalidad nueva que el producto todavía no tiene. |
 | 🚀 **Mejoras** <br>`mejora` | 7 | Algo que ya funciona y se pule: usabilidad, rendimiento, ergonomía, robustez. |
 | 🎨 **Diseño y UI** <br>`diseno` | — | Estilos, layout, design system, componentes visuales y accesibilidad. |
 | ♻️ **Refactor** <br>`refactor` | — | Reorganización interna sin cambiar el comportamiento observable. Deuda técnica. |
@@ -70,7 +70,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 
 > Funcionalidad nueva que el producto todavía no tiene.
 >
-> **10** tareas · ✅ 10 finalizadas
+> **11** tareas · ✅ 11 finalizadas
 
 | ID | Título | Descripción | Agente | Nº Agentes | Estado | Bugs | Creada | Actualizada |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -84,6 +84,7 @@ Cada categoría tiene su propia sección con título, descripción y tabla. La c
 | a327e133-9a02-4db2-8378-5b4c7a704eae | BiciMAD y otros transportes en Cercanas | Mostrar BiciMAD y otros transportes en la pestaña Cercanas. Agentes implicados: implementador, estilista. Solo BiciMAD (GET /v1/transport/bicimad/stations/ vía proxy, caché 60 s). Pendiente verificar en producción que el endpoint sigue activo y los nombres de campos. Metro/Cercanías no incluidos. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-16 |
 | c4e62de0-822f-487f-8f01-f3fd876f9637 | Planificador de A a B | Búsqueda por dirección/lugar y cálculo de ruta. Agentes implicados: implementador, estilista. Pestaña Ir: rutas propias solo bus EMT (directas y 1 transbordo, esperas en vivo), direcciones con CartoCiudad vía /api/geo, mapa del itinerario y 'Cómo llegar aquí'. Pendiente validar tiempos con datos reales. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-17 |
 | f1581306-8c6b-4413-b2bf-4a042745c5e2 | Ocupación y accesibilidad del bus | Mostrar ocupación/PMR si la API de llegadas lo devuelve. Agentes implicados: implementador, estilista. DESCARTADA: la respuesta real de /arrives/ de la EMT (2026-12-17) no trae ocupación ni accesibilidad (StopInfo y ExtraInfo vacíos); retomar solo si la EMT lo publica. | implementador | 2 | ✅ finalizada |  | 2026-12-16 | 2026-12-17 |
+| 4adb2df1-a6b6-4dc6-abc9-3ff25cc16690 | Menú de Ajustes para usuarios con Google | Ajustes sincronizados en la cuenta (tabla user_settings, migración 0006 manual): orden de favoritos (guardado/alfabético/distancia), tamaño de letra 100-150 %, tema Tinta/Papel/Alto contraste y bus del mapa 3D o plano. Pendiente: ejecutar 0006 en Supabase y revisión visual en móvil. | implementador | 2 | ✅ finalizada |  | 2026-12-19 | 2026-12-19 |
 
 <!-- cat:mejora -->
 ## 🚀 Mejoras

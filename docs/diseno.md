@@ -1,8 +1,13 @@
 # Sistema de diseño — Bus Madrid
 
-Estética de cómic original inspirada en Persona 5: tinta, papel recortado y rojo. Hay una sola identidad: es igual con el sistema en modo claro o en modo oscuro (`color-scheme: dark` en `:root`, sin bloques `prefers-color-scheme`). No se usan logos, tipografías, imágenes ni ningún otro recurso del juego.
+Estética de cómic original inspirada en Persona 5: tinta, papel recortado y rojo. No se usan logos, tipografías, imágenes ni ningún otro recurso del juego.
 
-Todo vive en `src/styles.css`. Los tokens están en `:root`. El contexto de papel se define en el bloque `.paper, .card, .result, …` que hay justo debajo.
+La interfaz no depende del modo claro u oscuro del sistema (no hay bloques `prefers-color-scheme`). El usuario elige en los ajustes:
+
+- **Tema** (`data-theme` en `<html>`): **tinta** (por defecto, sin atributo), **papel** (claro, para leer a pleno sol) o **contraste** (alto contraste para baja visión). Ver [Temas](#temas).
+- **Tamaño de letra** (`data-text` en `<html>`): 100 (por defecto, sin atributo), 115, 130 o 150 %. Ver [Escalado de texto](#escalado-de-texto).
+
+Todo vive en `src/styles.css`. Los tokens están en `:root`; justo debajo van los valores de `data-text`, los bloques de tokens de cada tema y el contexto de papel (`.paper, .card, .result, …`). Las pocas excepciones de los temas que no se resuelven con tokens están al final del archivo.
 
 ## Principios
 
@@ -43,8 +48,11 @@ Todo vive en `src/styles.css`. Los tokens están en `:root`. El contexto de pape
 | `--hard-alt` (sombra de lo que ya es rojo) | `--paper` | `--ink` |
 | `--seg-thumb` (opción activa) | `--red` | `--ink` |
 | `--chip-edge` (filo de la placa nocturna) | blanco | transparente |
+| `--rim` (filo de lo que va sobre el fondo: hoja, marcos de mapa, asa) | `--paper` | se hereda |
 
-**Regla para componentes nuevos:** usa siempre los tokens semánticos (`--label`, `--muted`, `--hard`…) y no colores fijos. Así el componente funciona tanto en tinta como en papel. Si una superficie nueva es de papel, añádele la clase `.paper` o incorpora su selector al bloque de papel. No se redefinen los colores uno a uno.
+El bloque de papel toma `--muted`, `--fill`, `--fill-2` y `--focus` de `--paper-muted`, `--paper-fill`, `--paper-fill-2` y `--paper-focus`, que se definen en `:root`. Así cada tema ajusta el papel sin repetir la lista de selectores.
+
+**Regla para componentes nuevos:** usa siempre los tokens (`--bg`, `--label`, `--muted`, `--accent-text`, `--hard`, `--rim`, `--edge`…) y nunca colores fijos (`#fff`, `#555`…) ni `var(--ink)` como fondo de pantalla (para eso está `--bg`). Así el componente funciona en los dos contextos y en los tres temas. Si una superficie nueva es de papel, añádele la clase `.paper` o incorpora su selector al bloque de papel; en el tema papel, añádela además a la lista del filo de tinta del final de `styles.css`. Una placa de tinta con texto encima (como el dock) solo puede usar `--label`/`--muted` si en el tema papel figura en la lista de placas de tinta (`.tabs, .toast, .alert-banner, .live`); si no, usa blanco explícito. Todo tamaño de letra pasa por un token `--fs-*` o por `calc(Npx * var(--text-scale))`. No se redefinen los colores uno a uno.
 
 ### Clases de línea
 
@@ -59,7 +67,7 @@ Se distinguen por la forma del relleno, no solo por el color:
 
 - `--font-display`: **Anton** (OFL, `@fontsource/anton`, solo el subconjunto latin y `font-display: swap`; unos 18 KB en woff2). Se usa para rótulos (`h1`, títulos de sección, vacíos), números de ETA, placas de línea, número de parada, botones con texto, pestañas y badges. Va siempre en mayúsculas con `letter-spacing: var(--track)`, salvo los números. Anton solo tiene peso 400: no le pongas `font-weight` alto, porque el navegador sintetizaría una negrita.
 - `--font`: la fuente del sistema, para todo el texto de lectura (nombres de parada, destinos, descripciones). Los títulos van en 800 y el cuerpo en 500–700.
-- Escala: `--fs-xs` 12, `--fs-sm` 13, `--fs-md` 15, `--fs-label` 16, `--fs-body` 17, `--fs-chip` 21, `--fs-eta` 34, `--fs-xl` 36 y `--fs-eta-big` 64.
+- Escala (al 100 %): `--fs-xs` 12, `--fs-sm` 13, `--fs-md` 15, `--fs-label` 16, `--fs-body` 17, `--fs-chip` 21, `--fs-eta` 34, `--fs-xl` 36 y `--fs-eta-big` 64. Todos se multiplican por el factor de letra (ver [Escalado de texto](#escalado-de-texto)).
 
 ### Espacio, forma y movimiento
 
@@ -68,9 +76,71 @@ Se distinguen por la forma del relleno, no solo por el color:
 - Inclinación: `--skew` (-8°) para placas y botones, `--skew-strong` (-14°) para tajos y barras, y `--tilt` (-2°) para rótulos.
 - Recorte de esquina: `--cut` (16 px).
 - Sombras duras: `--sh-sm` / `--sh-md` / `--sh-lg` (3, 5 y 7 px, sin desenfoque) seguidas de un color: `box-shadow: var(--sh-md) var(--hard)`.
-- Trazos: `--stroke` (2.5 px) para contornos y `--stroke-thin` (1.5 px) para filetes entre filas.
+- Trazos: `--stroke` (2.5 px) para contornos, `--stroke-thin` (1.5 px) para filetes entre filas y `--edge` (2 px) para el contorno de placas, casillas, campos y cintas. El tema contraste los sube a 3, 2 y 3 px.
 - Trama: `--halftone` con `--halftone-size` (puntos al 7 % con un gradiente CSS). Solo va en fondos de tinta.
 - Movimiento: `--ease` para entradas y `--snap` para golpes secos con rebote corto. `--t-fast` 120 ms, `--t-med` 220 ms, `--t-press` 160 ms y `--t-sheet` 340 ms.
+
+## Temas
+
+Cada tema redefine tokens en `:root[data-theme="…"]`. El tema tinta es el `:root` base y no lleva atributo. Ninguna regla de componente pregunta por el tema, salvo las excepciones mínimas del final de `styles.css`. La barra del sistema (`theme-color`) y el `color-scheme` del `<meta>` los pone `src/lib/settings.ts`.
+
+| Token | Tinta (por defecto) | Papel | Contraste |
+| --- | --- | --- | --- |
+| `color-scheme` | `dark` | `light` | `dark` |
+| `--bg` (fondo de pantalla, hojas, cuenta atrás, barra al hacer scroll, segmentados) | `--ink` `#0b0b0b` | `#f4efe6` (crema) | `#000` |
+| `--halftone` | puntos blancos al 7 % | puntos de tinta al 7 % | `none` |
+| `--ink` / `--paper` / `--paper-2` | `#0b0b0b` / `#fff` / `#f1f0ed` | igual | `#000` / `#fff` / `#f0f0f0` |
+| `--red` (rellenos con texto blanco, sombras) | `#e5101b` | igual | `#b3000c` |
+| `--red-on-ink` (acento de texto sobre tinta) | `#ff4d55` | igual (solo en placas de tinta) | `#ffd400` (amarillo) |
+| `--red-on-paper` (acento de texto sobre papel) | `#c8000f` | igual | `#a0000b` |
+| `--label` / `--label-2` | `#fff` / `#e4e4e4` | `--ink` / `#2b2b2b` | `#fff` / `#fff` |
+| `--muted` (fondo) | `#b5b5b5` | `#4a4a4a` | `#d0d0d0` |
+| `--paper-muted` (`--muted` sobre papel) | `#555` | igual | `#3d3d3d` |
+| `--accent-text`, `--soon`, `--danger` (fondo) | `--red-on-ink` | `--red-on-paper` | `#ffd400` |
+| `--focus` (fondo) / `--paper-focus` | blanco / `--red` | `--ink` / `--red` | `#ffd400` / `#000`, contorno de 4 px |
+| `--hard-alt` (sombra de lo que ya es rojo) | `--paper` | `--ink` | `--paper` |
+| `--rim` | `--paper` | `--ink` | `--paper` |
+| `--chip-edge` | blanco | transparente | blanco |
+| `--separator` (fondo) | blanco al 28 % | `--ink` | blanco al 60 % |
+| `--warn-bg` / `--warn-ink` | `#ffe47a` / `#2b1d00` | igual | `#ffd400` / `#000` |
+| `--stroke` / `--stroke-thin` / `--edge` | 2.5 / 1.5 / 2 px | igual | 3 / 2 / 3 px |
+
+### Papel
+
+El mismo cómic, en claro. El fondo es papel crema con trama de tinta, y la tinta pasa a ser el color del texto y de los filos. Las tarjetas siguen siendo papel blanco (el bloque de papel no cambia), pero ganan un filo de tinta (`outline` interior de `--stroke`) y la esquina recortada se rellena de tinta, como una oreja doblada. Las tiras de filas (`.result`, `.bike-row`) llevan el filo con sombras interiores, para que entre fila y fila quede una sola raya, y `.account-signout` también, porque su `outline` es el del foco. Las sombras duras siguen siendo rojas, y las de lo que ya es rojo pasan a ser de tinta.
+
+El dock, los avisos flotantes, el aviso de llegada y la placa «en vivo» siguen siendo placas de tinta. En este tema recuperan los valores del contexto tinta (`--label`, `--muted`, `--focus`…) en el bloque `:root[data-theme="papel"] :is(.tabs, .toast, .alert-banner, .live)`. Los segmentados, la hoja inferior y la cuenta atrás toman `--bg`, así que pasan a crema con filo de tinta. Los marcos de los mapas y el filo superior de la hoja usan `--rim` (tinta).
+
+### Contraste
+
+Pensado para baja visión: negro y blanco puros, sin trama ni corte decorativo del fondo, filos de 3 px y un foco amarillo de 4 px (negro de 4 px sobre papel, donde el amarillo no se vería). El rojo se oscurece a `#b3000c` para que el texto blanco de las placas rojas (línea diurna, «Ahora», botón principal, pestaña activa) llegue a 7.2:1. Donde iría texto rojo sobre negro se usa amarillo `#ffd400`. Sobre papel, el rojo de texto es `#a0000b` (8.4:1). Los grises fijos de los botones desactivados del planificador, el enlace de las incidencias y la atenuación de las ETA antiguas tienen su excepción al final de `styles.css`.
+
+### Contrastes de los pares principales
+
+| Par | Tinta | Papel | Contraste |
+| --- | --- | --- | --- |
+| Texto sobre el fondo (`--label` / `--bg`) | 19.7 | 17.2 | 21 |
+| Texto secundario sobre el fondo (`--muted`) | 9.6 | 7.7 | 13.6 |
+| Texto secundario sobre papel (`--paper-muted` / blanco) | 7.5 | 7.5 | 10.9 |
+| Acento de texto sobre el fondo | 6.0 | 5.3 | 14.7 (amarillo) |
+| Acento de texto y «pronto» sobre papel | 6.1 | 6.1 | 8.4 |
+| Blanco sobre placa roja (diurna, «Ahora», principal, pestaña activa) | 4.75 | 4.75 | 7.2 |
+| Placa nocturna (blanco sobre tinta) / especial (tinta sobre papel) | 19.7 | 19.7 | 21 |
+| Pestañas inactivas del dock (`--muted` sobre tinta) | 9.6 | 9.6 | 13.6 |
+| Cinta de aviso (`--warn-ink` / `--warn-bg`) | 13.0 | 13.0 | 14.7 |
+| Botón desactivado (gris sobre `--paper-2`) | 6.5 | 6.5 | 9.5 |
+| Foco frente a su fondo (fondo / papel) | 19.7 / 4.75 | 17.2 / 4.75 | 14.7 / 21 |
+
+## Escalado de texto
+
+`data-text` fija `--text-scale` (1, 1.15, 1.3 o 1.5). No se cambia el `font-size` raíz, porque casi todo está medido en px:
+
+- Los tokens `--fs-xs` … `--fs-chip` (hasta 21 px) se multiplican por `--text-scale`.
+- Los rótulos de 22 px o más (`--fs-xl`, `--fs-eta`, `--fs-eta-big`, los rótulos de vacío, la placa de línea de la cabecera y la placa «Ahora») ya son texto grande y crecen la mitad, con `--text-scale-lg` (1.25 al 150 %).
+- Los tamaños sueltos que no tienen token se escriben como `calc(Npx * var(--text-scale))`.
+- Las alturas fijas que llevan texto crecen con él: las placas de línea, la insignia del dock, la cinta de BiciMAD y los «!» de los avisos se miden en `em`. El dock (`--tabs-h`), el aviso de llegada (`--banner-h`) y la tarjeta del mapa (`--peek-h`) se calculan con `--text-grow` (de 0 a 0.5). Los interlineados no llevan unidad.
+- **No se escalan:** el reloj de la cuenta atrás (ya ocupa la pantalla: su `clamp` usa 128 px fijos) y su placa de línea, los marcadores y etiquetas pintados dentro de los iconos de Leaflet (`.live-bus`, `.bike-pin`, la atribución) y los iconos SVG. Los iconos siempre acompañan a un rótulo o tienen `aria-label`, y agrandarlos restaría sitio al texto en 320 px. El área táctil de 44 px no depende de ellos.
+- **Cortes:** los nombres de parada, de destino, de calle y de usuario siguen con elipsis. Lo que lleva tiempos o cifras se parte en líneas: el motivo del favorito (`.card-badge`), los días y horas de los avisos programados y el aviso de llegada (hasta dos líneas). Las pestañas se reparten a partes iguales, pero ninguna se queda más estrecha que su rótulo. Las filas de BiciMAD bajan los contadores a otra línea cuando el nombre se queda sin sitio. Las horas de los avisos programados pasan a dos columnas al 130 % y al 150 %.
 
 ## Patrones
 
@@ -106,7 +176,7 @@ El texto va en Anton sobre un papel irregular (`clip-path`) girado `--tilt`, con
 
 ### Marco de los mapas
 
-`.live-map` y `.map-wrap .map-canvas` llevan un filo blanco de 3 px y sombra dura roja (`--sh-md`). Dentro, las teselas tienen un **único filtro** (blanco y negro con un leve viraje rojo, en claro), sin depender de `prefers-color-scheme`. Así el mapa es una lámina de papel más, como el resto de los datos, y los trazos y marcadores de `mapShared.ts` (pensados para fondo claro) siguen leyéndose. Los controles que van encima del mapa son placas de tinta (`.map-note`, `.map-hint`, `.live-map-note`) o rojas (`.map-locate`, `.live-map-recenter`).
+`.live-map` y `.map-wrap .map-canvas` llevan un filo de 3 px de `--rim` (blanco en tinta y contraste, tinta en papel) y sombra dura roja (`--sh-md`). Dentro, las teselas tienen un **único filtro** (blanco y negro con un leve viraje rojo, en claro), sin depender de `prefers-color-scheme`. Así el mapa es una lámina de papel más, como el resto de los datos, y los trazos y marcadores de `mapShared.ts` (pensados para fondo claro) siguen leyéndose. Los controles que van encima del mapa son placas de tinta (`.map-note`, `.map-hint`, `.live-map-note`) o rojas (`.map-locate`, `.live-map-recenter`).
 
 ### Corte decorativo del fondo
 
@@ -114,7 +184,7 @@ El tajo rojo y blanco del `body` solo ocupa la altura de la barra de navegación
 
 ### Páginas estáticas
 
-`public/privacidad.html` y `public/auth-relay.html` no cargan `styles.css` ni Anton. Llevan un CSS propio con los mismos valores: tinta con trama, papel recortado con sombra roja y rótulos en `Impact` o la condensada del sistema. Si cambias la paleta, actualízalas también.
+`public/privacidad.html` y `public/auth-relay.html` no cargan `styles.css` ni Anton. Llevan un CSS propio con los mismos valores: tinta con trama, papel recortado con sombra roja y rótulos en `Impact` o la condensada del sistema. Solo existen en el tema tinta y no escalan el texto con `data-text`. Si cambias la paleta, actualízalas también.
 
 ### Cuenta atrás a pantalla completa (`.countdown`)
 
@@ -127,6 +197,16 @@ Capa fija (`z-index` 30, por encima de `.sheet-bg`, que se oculta con `.is-cover
 - **Tarjeta de itinerario** (`.trip-card`): papel recortado como `.card`, con golpe escalonado. El resumen es un botón con las placas pequeñas encadenadas por chevrons y el total en Anton. «En vivo» es una placa de tinta con el punto que late; «Estimado», un contorno discontinuo gris.
 - **Tramos** (`.trip-steps`): carril vertical a la izquierda. A pie, punteado fino de tinta con el icono en un cuadro de papel; en bus, el trazo de la clase de línea (rojo, tinta o tinta discontinua) con un rombo de subida; el destino es el rombo de tinta con anillo rojo. Cada tramo en bus es una fila-botón de papel con contorno y sombra dura que se hunde.
 - El mapa del itinerario usa el marco de los mapas, pero con filo y sombra de tinta porque va sobre papel.
+
+### Ajustes
+
+- **Entrada** (`.account-settings`): fila de papel recto con sombra dura roja y chevron a la derecha, como `.cloud-nudge-open`.
+- **Hoja** (`.settings-sheet`): es una `.sheet` normal que se abre sobre la de cuenta. Su velo (`.settings-bg`, `z-index` 21) es un negro al 30 %, porque ya hay otro velo debajo.
+- **Estado** (`.settings-status`): nota suelta con el tajo rojo. Mientras carga o guarda, el tajo late; al guardar se convierte en una marca de verificación. El error es una cinta de precaución con «!». Si no hay estado, no se pinta.
+- **Grupo** (`.settings-group`): un `fieldset` sin marco. La `legend` es un rótulo pequeño de formulario con tajo rojo.
+- **Opciones** (`.settings-options` / `.settings-option`): tira de papel con filas de al menos 52 px y una casilla inclinada en `::after`. La opción marcada (`.on`) lleva una franja roja a la izquierda, el texto en 800 y la casilla rellena de rojo con un núcleo, de modo que se distingue por la forma y no solo por el color. El radio nativo está oculto a la vista pero sigue siendo enfocable; el foco se dibuja en la fila con `:has(input:focus-visible)`.
+- **Muestra de letra** (`.settings-preview`): un tiempo en Anton (`--fs-eta`) y un destino (`--fs-body`) sobre papel con contorno. Como usa los tokens, crece con `data-text`.
+- **Distancia en favoritos**: `.card-badge.dist` es una placa de tinta, distinta de `.near` (roja) y de `.slot` (hueca). `.fav-order-note` es una nota suelta con tajo, como `.near-bar`, y su acción (`.fav-order-locate`) es un botón de texto con 44 px de área.
 
 ### Rótulo de sección
 
@@ -178,9 +258,10 @@ Fondo de tinta con un tajo rojo y un filo blanco en diagonal. Encima, el frontal
 
 ## Accesibilidad
 
-- El texto pequeño cumple como mínimo 4.5:1. Para texto rojo usa `--red-on-ink` o `--red-on-paper`, nunca `--red` directamente sobre tinta (4.15:1).
-- Las áreas táctiles miden al menos 44 × 44 px. Si la placa visible es más pequeña, va en un pseudoelemento con `inset`.
-- El foco es un contorno de 3 px de `--focus` (blanco sobre tinta y rojo sobre papel) con `outline-offset: 3px`. Dentro de las filas se usa un desplazamiento negativo.
+- El texto pequeño cumple como mínimo 4.5:1 en los tres temas, y 7:1 en contraste siempre que se puede (ver la tabla de contrastes). Para texto rojo usa `--accent-text`, `--red-on-ink` o `--red-on-paper`, nunca `--red` directamente sobre tinta (4.15:1) ni sobre crema (4.15:1).
+- Las áreas táctiles miden al menos 44 × 44 px con cualquier tamaño de letra. Si la placa visible es más pequeña, va en un pseudoelemento con `inset`.
+- El foco es un contorno de 3 px de `--focus` (blanco sobre tinta, tinta sobre crema y rojo sobre papel) con `outline-offset: 3px`. En contraste es de 4 px, amarillo sobre negro y negro sobre papel. Dentro de las filas se usa un desplazamiento negativo.
+- El texto escala hasta el 150 % sin que se salgan los rótulos en 320 px (ver [Escalado de texto](#escalado-de-texto)).
 - Ningún estado depende solo del color (ver la tabla).
 - `prefers-reduced-motion` anula animaciones y transiciones; las entradas de pantalla, hojas y avisos se quedan en un fundido corto. Las formas inclinadas son estáticas y se conservan.
 

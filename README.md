@@ -43,6 +43,11 @@ en la nube: no se pierden al borrar los datos del navegador y se comparten entre
    0001/0003 y aparece `permission denied for table …`, ejecuta también
    `supabase/migrations/0004_table_grants.sql` (requiere haber ejecutado 0003; si no usas avisos
    push, ejecuta solo su grant de `favorites`).
+   Para el menú de **Ajustes** (orden de favoritos, tamaño de letra, tema y bus del mapa, solo con
+   sesión), ejecuta también `supabase/migrations/0006_user_settings.sql` (tabla
+   `public.user_settings` con RLS y permisos para `authenticated`; se puede repetir). Hasta
+   ejecutarla, los ajustes se aplican solo en el dispositivo y el menú avisa de que no se pudieron
+   guardar en la cuenta.
 3. **Cliente OAuth de Google**: en Google Cloud Console → APIs & Services → Credentials, crea un
    *OAuth client ID* de tipo *Web application* (configura antes la pantalla de consentimiento si
    te lo pide). En *Authorized redirect URIs* añade

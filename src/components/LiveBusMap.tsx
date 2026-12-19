@@ -40,6 +40,7 @@ interface Props {
   bus: BusOnMap | null
   note: string // de dónde sale la posición (GPS o estimada)
   uncertain?: boolean // posición en duda (p. ej. esperando en cabecera): el encuadre automático no sigue al bus
+  flat?: boolean // ajuste "Bus plano": siempre el icono 2D y sin descargar three.js
 }
 
 const busIcon = (line: string, estimated: boolean) =>
@@ -114,7 +115,7 @@ function frameView(m: L.Map, follow: Follow, { bus, user }: Targets, force: bool
   }
 }
 
-export default function LiveBusMap({ route, from, to, line, bus, note, uncertain = false }: Props) {
+export default function LiveBusMap({ route, from, to, line, bus, note, uncertain = false, flat = false }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const routeLayer = useRef<L.LayerGroup | null>(null)
@@ -190,10 +191,19 @@ export default function LiveBusMap({ route, from, to, line, bus, note, uncertain
   }
 
   useEffect(() => {
+    if (flat) {
+      setBus3dModule(null)
+      if (bus3d.current) {
+        drop3D()
+        marker.current?.setIcon(busIcon(line, estimated))
+        iconKey.current = `${line}|${estimated}`
+      }
+      return
+    }
     let alive = true
     import('./bus3d').then((mod) => { if (alive) setBus3dModule(mod) }, () => {})
     return () => { alive = false }
-  }, [])
+  }, [flat])
 
   useEffect(() => {
     const mq = window.matchMedia?.(REDUCED_MOTION)

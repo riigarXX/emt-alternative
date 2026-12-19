@@ -159,6 +159,7 @@ export type Layer =
   | ({ type: 'countdown'; tab: Tab } & RouteParams) // cuenta atrás a pantalla completa, encima del recorrido
   | ({ type: 'line'; tab: Tab } & LineParams)
   | { type: 'account'; tab: Tab }
+  | { type: 'settings'; tab: Tab } // ajustes de la cuenta, encima de la hoja de cuenta
 
 export interface MapMemory {
   view?: { center: [number, number]; zoom: number } | null

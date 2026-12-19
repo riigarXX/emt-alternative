@@ -11,6 +11,23 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <title>Bus Madrid</title>
+    <script>
+      // Ajustes en caché (src/lib/settings.ts, clave bus.settings): tema y letra antes de pintar, sin parpadeo.
+      try {
+        var c = JSON.parse(localStorage.getItem('bus.settings') || 'null')
+        var s = c && typeof c.uid === 'string' && c.settings
+        if (s) {
+          var themes = { papel: ['#f4efe6', 'light'], contraste: ['#000000', 'dark'] }
+          var t = themes.hasOwnProperty(s.theme) && themes[s.theme]
+          if (t) {
+            document.documentElement.setAttribute('data-theme', s.theme)
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', t[0])
+            document.querySelector('meta[name="color-scheme"]').setAttribute('content', t[1])
+          }
+          if (s.textSize === 115 || s.textSize === 130 || s.textSize === 150) document.documentElement.setAttribute('data-text', String(s.textSize))
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

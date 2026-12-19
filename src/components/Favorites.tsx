@@ -6,7 +6,9 @@ import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useNearFavs } from '../hooks/useNearFavs'
 import { contextualOrder, keepOrder, slotAt, SLOT_LABEL, type Highlight, type Ranked } from '../lib/contextual'
+import { sortByDistance, sortByName } from '../lib/favOrder'
 import { cleanAlias, MAX_ALIAS, SLOTS } from '../lib/favorites'
+import type { FavOrder } from '../lib/settings'
 import { buzz, fmtDist } from '../lib/format'
 import type { Fav, RouteParams, Schedule, Slot, Stop } from '../lib/types'
 import { Avatar } from './AccountSheet'
@@ -44,9 +46,10 @@ interface Props {
   isFav: (id: string) => boolean
   toggleFav: (s: Stop) => void
   onOpenStop: (s: Stop) => void
+  order: FavOrder
 }
 
-export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account, tools, geo, recents, isFav, toggleFav, onOpenStop }: Props) {
+export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpenRoute, goSearch, account, tools, geo, recents, isFav, toggleFav, onOpenStop, order }: Props) {
   const { data, busy, now, refresh } = useArrivals(favs)
   const [nudgeDismissed, setNudgeDismissed] = useLocalStorage('bus.cloudNudge.dismissed', false)
   // un solo selector de aviso abierto a la vez; en modo edición no se muestra
@@ -61,11 +64,21 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
   const showInstall = !editing && install.shouldOffer(favs.length > 0)
   const showNudge = Boolean(account && !account.loading && !account.user && favs.length > 0 && !nudgeDismissed) && !showInstall && !install.seen
 
-  // Orden de presentación: destaca arriba lo cercano y lo de la franja actual sin tocar el orden
-  // guardado. `now` avanza cada segundo, pero solo se recalcula al cambiar de franja o de posición.
+  // Orden de presentación (sin tocar el orden guardado). En el orden propio y en el alfabético se
+  // destaca arriba lo cercano y lo de la franja actual; por distancia, la lista entera va de cerca a
+  // lejos con la distancia en cada tarjeta y, sin ubicación, cae al alfabético. `now` avanza cada
+  // segundo, pero solo se recalcula al cambiar de franja o de posición.
   const { pos, coords } = useNearFavs(favs, geo)
   const slot = slotAt(new Date(now))
-  const ranked = useMemo(() => contextualOrder(favs, { now: new Date(now), pos, coords }), [favs, slot, pos, coords])
+  const byDistance = useMemo(() => (order === 'distance' && pos ? sortByDistance(favs, pos, coords) : null), [favs, order, pos, coords])
+  const ranked = useMemo(
+    (): Ranked[] =>
+      byDistance
+        ? byDistance.map(({ fav }) => ({ fav }))
+        : contextualOrder(order === 'manual' ? favs : sortByName(favs), { now: new Date(now), pos, coords }),
+    [favs, slot, pos, coords, order, byDistance],
+  )
+  const distances = useMemo(() => new Map(byDistance?.flatMap(({ fav, dist }) => (dist === undefined ? [] : [[fav.id, dist] as const]))), [byDistance])
   // con un selector de aviso abierto la lista no se mueve: solo se quitan o añaden tarjetas
   const frozen = useRef<Ranked[]>(ranked)
   const shown = editing ? favs.map((fav): Ranked => ({ fav })) : picking ? keepOrder(frozen.current, ranked) : ranked
@@ -117,6 +130,7 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
             </button>
           </div>
         )}
+        {!editing && favs.length > 1 && order === 'distance' && !pos && <DistanceNote geo={geo} />}
         {!favs.length ? (
           <FirstSteps geo={geo} recents={recents} isFav={isFav} toggleFav={toggleFav} onOpenStop={onOpenStop} goSearch={goSearch} />
         ) : (
@@ -137,7 +151,7 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
                 editing={editing}
                 onRemove={() => onRemove(f.id)}
                 onOpenRoute={onOpenRoute}
-                badge={reason && <HighlightBadge reason={reason} />}
+                badge={reason ? <HighlightBadge reason={reason} /> : distances.has(f.id) && <span className="card-badge dist">A {fmtDist(distances.get(f.id) ?? NaN)}</span>}
                 editor={<FavEditor fav={f} onUpdate={(patch) => onUpdate(f.id, patch)} />}
                 actions={
                   <button
@@ -172,6 +186,27 @@ export function Favorites({ favs, editing, setEditing, onRemove, onUpdate, onOpe
 function HighlightBadge({ reason }: { reason: Highlight }) {
   const text = reason.kind === 'near' ? `Cerca de ti · ${fmtDist(reason.dist)}` : SLOT_LABEL[reason.slot]
   return <span className={`card-badge ${reason.kind}`}>{text}</span>
+}
+
+// Orden por distancia sin posición: se ordenan alfabéticamente y se ofrece pedir la ubicación.
+function DistanceNote({ geo }: { geo: Geolocation }) {
+  const blocked = geo.status === 'denied' || geo.status === 'unsupported'
+  return (
+    <p className="fav-order-note" role="status">
+      <span>
+        {geo.status === 'loading'
+          ? 'Buscando tu ubicación para ordenarlas por distancia…'
+          : blocked
+            ? 'Sin permiso de ubicación: ordenadas alfabéticamente.'
+            : 'Sin tu ubicación: ordenadas alfabéticamente.'}
+      </span>
+      {!blocked && geo.status !== 'loading' && (
+        <button className="fav-order-locate" onClick={() => { buzz(); void geo.request() }}>
+          Usar mi ubicación
+        </button>
+      )}
+    </p>
+  )
 }
 
 const SLOT_TOGGLE: Record<Slot, string> = { morning: 'Mañana', afternoon: 'Tarde', night: 'Noche' }

@@ -7,6 +7,7 @@ import { Nearby, type NearbyMode } from './components/Nearby'
 import { Countdown } from './components/Countdown'
 import { RouteSheet } from './components/RouteSheet'
 import { Search } from './components/Search'
+import { SettingsSheet } from './components/SettingsSheet'
 import { StopView, type ScheduleTools, type StopTools } from './components/StopView'
 import { useArrivalAlert, type AlertOutcome } from './hooks/useArrivalAlert'
 import { useAuth } from './hooks/useAuth'
@@ -15,6 +16,7 @@ import { useFavoritesSync } from './hooks/useFavoritesSync'
 import { useGeolocation } from './hooks/useGeolocation'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { useSchedules } from './hooks/useSchedules'
+import { useSettings } from './hooks/useSettings'
 import { askNotificationPermission, isStopId, parseAlert } from './lib/alerts'
 import { getStops } from './lib/api'
 import { buzz } from './lib/format'
@@ -22,6 +24,7 @@ import { cleanLaunchParams, readLaunch, shareStop } from './lib/launch'
 import { cancelPushAlert, registerPushAlert, takeFiredMark } from './lib/push'
 import { addRecent, parseRecents } from './lib/recents'
 import { formatSchedule } from './lib/schedules'
+import type { Settings } from './lib/settings'
 import type { ArrivalAlert, Fav, Layer, LineParams, MapMemory, RouteParams, Stop, Tab } from './lib/types'
 
 type RouteLayer = Extract<Layer, { type: 'route' }>
@@ -49,6 +52,14 @@ export default function App() {
   const nav = useBackStack((stack) => { if (stack.length) setTab(stack[0].tab) })
   const auth = useAuth()
   const sync = useFavoritesSync(auth.user?.id ?? null, favs, setFavs)
+  // ajustes de la cuenta: sin sesión, valores por defecto y sin menú
+  const prefs = useSettings(auth.user?.id ?? null, auth.loading)
+  const { settings } = prefs
+  const updateSettings = (patch: Partial<Settings>) => {
+    // se pide la ubicación dentro del toque: fuera de un gesto el navegador puede ignorarlo
+    if (patch.favOrder === 'distance') void geo.request()
+    prefs.update(patch)
+  }
 
   // favoritos guardados con códigos internos ("068/1"): sus líneas se rehacen con el listado
   const outdatedFavs = favs.some((f) => f.lines?.some((l) => l.includes('/')))
@@ -72,6 +83,7 @@ export default function App() {
   const route = layers.find((l): l is RouteLayer => l.type === 'route')
   const countdown = layers.find((l): l is CountdownLayer => l.type === 'countdown')
   const accountOpen = auth.enabled && layers.some((l) => l.type === 'account')
+  const settingsOpen = auth.enabled && auth.user !== null && layers.some((l) => l.type === 'settings')
 
   // Toda parada que se abre (Buscar, Mapa o un enlace) pasa a recientes; se guarda tal como se abrió.
   const [storedRecents, setRecents] = useLocalStorage<Stop[]>('bus.recents', [])
@@ -290,6 +302,7 @@ export default function App() {
           isFav={isFav}
           toggleFav={toggleFav}
           onOpenStop={pushStop}
+          order={settings.favOrder}
         />
       )}
       {tab === 'search' && (
@@ -382,9 +395,10 @@ export default function App() {
         </button>
       </nav>
 
-      {route && <RouteSheet {...route} onClose={nav.back} onCountdown={pushCountdown} covered={Boolean(countdown)} />}
+      {route && <RouteSheet {...route} onClose={nav.back} onCountdown={pushCountdown} covered={Boolean(countdown)} flatBus={settings.bus === 'flat'} />}
       {countdown && <Countdown {...countdown} onClose={nav.back} />}
-      {accountOpen && <AccountSheet auth={auth} sync={sync} onClose={nav.back} />}
+      {accountOpen && <AccountSheet auth={auth} sync={sync} onClose={nav.back} onSettings={() => nav.push({ type: 'settings', tab })} />}
+      {settingsOpen && <SettingsSheet settings={settings} status={prefs.status} onChange={updateSettings} onClose={nav.back} />}
     </div>
   )
 }

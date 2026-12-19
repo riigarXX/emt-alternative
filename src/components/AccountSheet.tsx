@@ -37,9 +37,10 @@ interface Props {
   auth: Auth
   sync: SyncState
   onClose: () => void
+  onSettings: () => void
 }
 
-export function AccountSheet({ auth, sync, onClose }: Props) {
+export function AccountSheet({ auth, sync, onClose, onSettings }: Props) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [now, setNow] = useState(Date.now)
@@ -120,6 +121,11 @@ export function AccountSheet({ auth, sync, onClose }: Props) {
                   <Icon d={I.cloud} size={16} /> {status}
                 </p>
               )}
+              <button className="account-settings" onClick={() => { buzz(); onSettings() }}>
+                <span>Ajustes</span>
+                <small>Orden de favoritos, letra, tema y mapa</small>
+                <Icon d={I.chevron} size={16} />
+              </button>
               {err && <p className="err">{err}</p>}
               <button className="account-signout" disabled={busy} onClick={signOut}>Cerrar sesión</button>
               <p className="hint-c dark">Al cerrar sesión tus paradas se quedan también en este dispositivo.</p>
